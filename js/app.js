@@ -167,7 +167,7 @@ function ticketRows(r, spec) {
   const b = r.bases.find(x => x.id === spec.base);
   let h = `<div class="row" title="${esc(b.name)}">${baseImg(r, b.color)}</div>`;
   if (spec.layer) h += `<div class="row" title="${esc(LAYERS[spec.layer].name)}">${layerImg(r, spec.layer)}</div>`;
-  Object.keys(spec.tops).forEach(id => { const n = spec.tops[id]; h += `<div class="row" title="${esc(TOPPING_NAMES[id])}">${topIcon(id)}${DUST.has(id) ? `<span class="tb">${amtHTML(id, n, 0)}</span>` : `<span class="num">${n}</span>`}</div>`; });
+  Object.keys(spec.tops).forEach(id => { const n = spec.tops[id]; h += `<div class="row" title="${esc(TOPPING_NAMES[id])}">${topIcon(id)}${DUST.has(id) ? '' : `<span class="num">${n}</span>`}</div>`; });
   if (spec.cook) h += `<div class="row">🔥<span class="rl">➜</span>😋</div>`;
   return h;
 }

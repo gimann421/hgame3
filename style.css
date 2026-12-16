@@ -201,3 +201,4 @@ input { font: inherit; color: var(--ink); }
 .fr small { display: none; }
 @media (min-width: 700px) { .fr small { display: block; } }
 .row .pimg { width: 46px; height: 46px; } .it .pimg { width: 58px; height: 58px; }
+.abar.dust .z { z-index: 2; background: rgba(40, 190, 110, .28); border-left: 3px solid #1f9a5a; border-right: 3px solid #1f9a5a; }
