@@ -75,7 +75,7 @@ function speak(text) {
     ss.speak(u);
   } catch (e) {}
 }
-const PLURAL = { strawberry: 'strawberries', cherry: 'cherries', tomato: 'tomatoes', 'star candy': 'star candies', 'cheese slice': 'cheese slices', mozzarella: 'mozzarella slices', 'choc chips': 'choc chips' };
+const PLURAL = { strawberry: 'strawberries', cherry: 'cherries', tomato: 'tomatoes', 'star candy': 'star candies', 'cheese slice': 'cheese slices', ham: 'ham slices', turkey: 'turkey slices', salami: 'salami slices', chicken: 'chicken pieces', bacon: 'bacon strips', butter: 'butter pats', banana: 'banana slices', mozzarella: 'mozzarella slices', 'choc chips': 'choc chips' };
 const plural = (nm, n) => n === 1 ? nm : (PLURAL[nm] || (/[^aeiou]y$/.test(nm) ? nm.slice(0, -1) + 'ies' : nm + 's'));
 function orderSpeech(o, r) {
   const sp = o.spec, b = r.bases.find(x => x.id === sp.base);
@@ -85,7 +85,7 @@ function orderSpeech(o, r) {
   let t = `${o.cust.name} wants a ${b.name} ${r.name}`;
   if (parts.length) t += ' with ' + parts.slice(0, -1).join(', ') + (parts.length > 1 ? ' and ' : '') + parts[parts.length - 1];
   t += '.';
-  if (sp.cook) t += ` ${r.cook.label === 'Oven' ? 'Bake' : r.cook.label === 'Pot' ? 'Cook' : 'Toast'} it until golden!`;
+  if (sp.cook) t += ` ${r.cook.verb || (r.cook.label === 'Oven' ? 'Bake' : r.cook.label === 'Pot' ? 'Cook' : 'Toast')} it until golden!`;
   return t;
 }
 
@@ -209,7 +209,7 @@ function scoreDish(r, spec, st) {
   let tops = ids.length ? topSum / ids.length : 1;
   if (extras.length) { tops *= Math.max(0.5, 1 - 0.12 * extras.length); lines.push({ kind: 'meh', text: `Extra ${extras.map(e => TOPPING_NAMES[e].toLowerCase()).join(', ')} wasn't ordered.`, pic: topIcon(extras[0]), bar: amtHTML(extras[0], null, counts[extras[0]]) }); }
   parts.push([0.4, tops]);
-  const h = st.heat || 0, verb = r.cook ? (r.cook.label === 'Oven' ? 'baked' : r.cook.label === 'Pot' ? 'cooked' : 'toasted') : 'cooked';
+  const h = st.heat || 0, verb = r.cook ? (r.cook.done || (r.cook.label === 'Oven' ? 'baked' : r.cook.label === 'Pot' ? 'cooked' : 'toasted')) : 'cooked';
   if (spec.cook) {
     let s, txt;
     if (h < 0.05) { s = 0; txt = `You forgot to get it ${verb}!`; }
@@ -353,7 +353,7 @@ function cookTabs() {
   const r = cook.r, t = [{ id: 'base', i: '🥣', n: 'Base' }];
   if (r.layers) t.push({ id: 'layer', i: { Frosting: '🧁', Glaze: '🍩', Sauce: '🍅', Syrup: '🍯', Spread: '🧈', Filling: '🥧' }[r.layerName] || '🎨', n: r.layerName });
   t.push({ id: 'tops', i: '🍓', n: 'Toppings' });
-  if (r.cook) t.push({ id: 'cook', i: r.cook.label === 'Pot' ? '🍲' : r.cook.label === 'Toaster' ? '🍞' : '🔥', n: r.cook.label });
+  if (r.cook) t.push({ id: 'cook', i: r.cook.icon || (r.cook.label === 'Pot' ? '🍲' : r.cook.label === 'Toaster' ? '🍞' : '🔥'), n: r.cook.label });
   cook.tabList = t;
   $('#tabs').innerHTML = t.map(x => `<button class="tab ${cook.tab === x.id ? 'on' : ''}" data-t="${x.id}"><span class="ti">${x.i}</span><span class="tt">${x.n}</span></button>`).join('');
   $('#tabs').onclick = e => { const b = e.target.closest('.tab'); if (!b) return; if (cook.tab === 'cook' && b.dataset.t !== 'cook') stopCooking(); cook.tab = b.dataset.t; cook.sel = null; Sound.swish(); speak(cook.tabList.find(x => x.id === cook.tab).n); cookTabs(); cookItems(); cookDraw(); };

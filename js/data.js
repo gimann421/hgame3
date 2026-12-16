@@ -18,7 +18,7 @@ const DUST_WORD = { 1: 'a little', 2: 'some', 3: 'lots' };
 
 const TOPPING_NAMES = {
   pepperoni: 'Pepperoni', mushroom: 'Mushroom', olive: 'Olive', basil: 'Basil', pepper: 'Pepper', cheese: 'White Cheese', cheddar: 'Yellow Cheese', cheeseblend: 'Mixed Cheese', mozzslice: 'Mozzarella', tomato: 'Tomato',
-  ham: 'Ham', cheeseslice: 'Cheese Slice', lettuce: 'Lettuce', cucumber: 'Cucumber', salmon: 'Salmon', avocado: 'Avocado', shrimp: 'Shrimp',
+  ham: 'Ham', turkey: 'Turkey', salami: 'Salami', chicken: 'Chicken', bacon: 'Bacon', butter: 'Butter', banana: 'Banana', cheeseslice: 'Cheese Slice', lettuce: 'Lettuce', cucumber: 'Cucumber', salmon: 'Salmon', avocado: 'Avocado', shrimp: 'Shrimp',
   egg: 'Egg', meatball: 'Meatball', parmesan: 'Parmesan', strawberry: 'Strawberry', blueberry: 'Blueberry', cherry: 'Cherry',
   chip: 'Choc Chips', sprinkles: 'Sprinkles', star: 'Star Candy', mint: 'Mint'
 };
@@ -29,7 +29,7 @@ const LAYERS = {
   tomato: { name: 'Tomato', color: '#d93b2b' }, cream: { name: 'Cream', color: '#fff1d0' }, pesto: { name: 'Pesto', color: '#6bb34a' },
   mustard: { name: 'Mustard', color: '#f2c200' }, mayo: { name: 'Mayo', color: '#fffdf4' }, ketchup: { name: 'Ketchup', color: '#d93b2b' },
   apple: { name: 'Apple', color: '#e8b24a' }, berry: { name: 'Berry', color: '#9a3c7a' }, cherryfill: { name: 'Cherry', color: '#c8283a' },
-  caramel: { name: 'Caramel', color: '#d9923a' }, strawb: { name: 'Strawberry', color: '#e0405f' }
+  caramel: { name: 'Caramel', color: '#d9923a' }, maple: { name: 'Maple', color: '#b8651f' }, strawb: { name: 'Strawberry', color: '#e0405f' }
 };
 const FROST = ['pink', 'white', 'blue', 'choc', 'mint', 'yellow'];
 const SAUCE = ['tomato', 'cream', 'pesto'];
@@ -48,15 +48,18 @@ const RECIPES = [
   { id: 'donut', name: 'Donut', cat: 'Bakery', icon: '🍩', shape: 'ring', unlock: 8, layerName: 'Glaze', layers: FROST, layerChance: 1,
     bases: [{ id: 'plain', name: 'Plain', color: '#e9b872' }, { id: 'choc', name: 'Chocolate', color: '#8b5a3c' }],
     tops: ['sprinkles', 'chip', 'star', 'cherry'], cook: { label: 'Oven', mode: 'req' } },
-  { id: 'sandwich', name: 'Sandwich', cat: 'Sandwich', icon: '🥪', shape: 'square', unlock: 12, layerName: 'Spread', layers: ['mustard', 'mayo', 'ketchup', 'pesto'], layerChance: 0.9,
+  { id: 'sandwich', name: 'Sandwich', cat: 'Sandwich', icon: '🥪', shape: 'square', deco: 'sub', unlock: 12, layerName: 'Spread', layers: ['mustard', 'mayo', 'ketchup', 'pesto'], layerChance: 0.9,
     bases: [{ id: 'white', name: 'White Bread', color: '#f3deb0' }, { id: 'wheat', name: 'Wheat Bread', color: '#c9a26a' }, { id: 'rye', name: 'Rye Bread', color: '#8a6a4a' }],
-    tops: ['ham', 'cheeseslice', 'lettuce', 'tomato', 'cucumber', 'olive'], cook: { label: 'Toaster', mode: 'opt' } },
+    tops: ['ham', 'turkey', 'salami', 'chicken', 'bacon', 'cheeseslice', 'lettuce', 'tomato', 'cucumber', 'olive'], cook: { label: 'Toaster', mode: 'opt' } },
   { id: 'sundae', name: 'Sundae', cat: 'Ice Cream', icon: '🍨', shape: 'round', deco: 'sundae', unlock: 17, layerName: 'Syrup', layers: ['choc', 'caramel', 'strawb'], layerChance: 1,
     bases: [{ id: 'vanilla', name: 'Vanilla', color: '#fbeec8' }, { id: 'choc', name: 'Chocolate', color: '#7a4a30' }, { id: 'berry', name: 'Strawberry', color: '#f6a5bd' }, { id: 'mint', name: 'Mint', color: '#a5e3c7' }],
     tops: ['sprinkles', 'cherry', 'strawberry', 'blueberry', 'chip', 'star'], cook: null },
   { id: 'pasta', name: 'Pasta', cat: 'Pasta', icon: '🍝', shape: 'bowl', unlock: 22, layerName: 'Sauce', layers: SAUCE, layerChance: 1,
     bases: [{ id: 'gold', name: 'Spaghetti', color: '#f4d27a' }, { id: 'egg', name: 'Egg Noodles', color: '#e8c15a' }, { id: 'green', name: 'Spinach Noodles', color: '#9ccc65' }],
     tops: ['meatball', 'parmesan', 'basil', 'mushroom', 'olive', 'tomato'], cook: { label: 'Pot', mode: 'req' } },
+  { id: 'waffle', name: 'Waffle', cat: 'Breakfast', icon: '🧇', shape: 'square', deco: 'waffle', unlock: 25, layerName: 'Syrup', layers: ['maple', 'choc', 'strawb', 'caramel'], layerChance: 0.9,
+    bases: [{ id: 'plain', name: 'Plain', color: '#f0c878' }, { id: 'choc', name: 'Chocolate', color: '#8b5a3c' }, { id: 'berry', name: 'Strawberry', color: '#f3a6b5' }],
+    tops: ['butter', 'strawberry', 'blueberry', 'banana', 'chip'], cook: { label: 'Waffle Iron', verb: 'Cook', done: 'cooked', icon: '🧇', mode: 'req' } },
   { id: 'sushi', name: 'Sushi', cat: 'Sushi', icon: '🍣', shape: 'roll', unlock: 28, layerName: null, layers: null, layerChance: 0,
     bases: [{ id: 'white', name: 'White Rice', color: '#fbf7ee' }, { id: 'pink', name: 'Pink Rice', color: '#f8d3df' }, { id: 'brown', name: 'Brown Rice', color: '#d7c3a1' }],
     tops: ['salmon', 'cucumber', 'avocado', 'shrimp', 'egg'], cook: null },
@@ -68,4 +71,4 @@ const recipeById = id => RECIPES.find(r => r.id === id) || RECIPES[0];
 
 const CUSTOMER_KINDS = ['bear', 'cat', 'bunny'];
 const CUSTOMER_COLORS = ['#e8b98a', '#f4c2d7', '#b8d8f0', '#cdb4e8', '#f7d794', '#b5e0c0', '#f0a58f', '#d9d9d9'];
-const CUSTOMER_NAMES = ['Biscuit', 'Maple', 'Pip', 'Nori', 'Clover', 'Tilly', 'Bean', 'Mochi', 'Peaches', 'Waffles', 'Dot', 'Sprout', 'Honey', 'Pebble'];
+const CUSTOMER_NAMES = ['Biscuit', 'Maple', 'Pip', 'Nori', 'Clover', 'Tilly', 'Bean', 'Mochi', 'Peaches', 'Nutmeg', 'Dot', 'Sprout', 'Honey', 'Pebble'];

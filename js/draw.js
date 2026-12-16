@@ -125,6 +125,12 @@ const TOP_SVG = {
   mozzslice: () => `<circle r="14" fill="#fffdf4"/><circle r="10" fill="none" stroke="#efe6c8" stroke-width="2"/><circle cx="-4" cy="3" r="2" fill="#f1ead2"/><circle cx="5" cy="-4" r="1.6" fill="#f1ead2"/>`,
   tomato: () => `<circle r="12.5" fill="#e0402f"/><circle r="8.5" fill="#f58472"/><g fill="#ffe3a8"><ellipse cx="-3.5" cy="-2" rx="1.7" ry="2.5"/><ellipse cx="3.5" cy="-2" rx="1.7" ry="2.5"/><ellipse cx="0" cy="4" rx="1.7" ry="2.5"/></g>`,
   ham: () => `<rect x="-14" y="-12" width="28" height="24" rx="8" fill="#f6a6a8"/><path d="M-8 -4 Q0 2 8 -4 M-8 4 Q0 9 8 4" fill="none" stroke="#e0838a" stroke-width="2"/>`,
+  turkey: () => `<path d="M-14 -3 Q-14 -13 -2 -12 Q13 -13 14 -2 Q15 11 2 12 Q-13 13 -14 -3Z" fill="#f3d3b1"/><path d="M-7 -3 Q0 2 8 -3" fill="none" stroke="#dcae86" stroke-width="2"/>`,
+  salami: () => `<circle r="13" fill="#b3342f"/><circle r="9.5" fill="none" stroke="#8b211f" stroke-width="1.2"/><g fill="#f4d9c8"><circle cx="-5" cy="-4" r="2"/><circle cx="5" cy="-2" r="1.8"/><circle cx="-1" cy="6" r="2"/><circle cx="6" cy="7" r="1.4"/></g>`,
+  chicken: () => `<path d="M-14 2 Q-15 -11 -2 -12 Q13 -14 14 -1 Q15 11 1 12 Q-12 13 -14 2Z" fill="#d9a05b"/><g fill="#b9772f"><circle cx="-5" cy="-3" r="1.6"/><circle cx="4" cy="-5" r="1.4"/><circle cx="2" cy="4" r="1.8"/><circle cx="-6" cy="6" r="1.3"/><circle cx="8" cy="3" r="1.3"/></g>`,
+  bacon: () => `<path d="M-15 -6 Q-8 -12 0 -6 T15 -6 V1 Q8 7 0 1 T-15 1 Z" fill="#c4473b"/><path d="M-15 1 Q-8 -5 0 1 T15 1 V8 Q8 14 0 8 T-15 8 Z" fill="#d9695a"/><path d="M-12 -3 Q-6 -7 0 -3 M0 4 Q6 0 12 4" fill="none" stroke="#f3c5b4" stroke-width="2"/>`,
+  butter: () => `<rect x="-10" y="-10" width="20" height="20" rx="4" fill="#fff0a0"/><path d="M-6 -4 H6 M-6 2 H3" stroke="#f3d968" stroke-width="2" fill="none"/>`,
+  banana: () => `<circle r="12.5" fill="#f9e7a0"/><circle r="7.5" fill="#fff6cf"/><circle cx="-2" cy="1" r="1" fill="#c9a24a"/><circle cx="3" cy="-2" r="1" fill="#c9a24a"/>`,
   cheeseslice: () => `<rect x="-14" y="-14" width="28" height="28" rx="3" fill="#ffd54f" transform="rotate(8)"/><circle cx="-4" cy="-3" r="2.8" fill="#eeb024"/><circle cx="6" cy="6" r="2.2" fill="#eeb024"/><circle cx="7" cy="-7" r="1.6" fill="#eeb024"/>`,
   lettuce: () => `<path d="M-15 4 Q-18 -6 -9 -9 Q-5 -16 2 -10 Q11 -15 14 -5 Q20 3 11 9 Q3 14 -6 10 Q-13 12 -15 4Z" fill="#8fd35c"/><path d="M-9 3 Q0 -6 10 2" fill="none" stroke="#63a73a" stroke-width="1.8"/>`,
   cucumber: () => `<circle r="13" fill="#6fae4c"/><circle r="9.5" fill="#d2ebab"/><g fill="#a6d07a"><circle cx="-3" cy="-2" r="1.7"/><circle cx="3" cy="2" r="1.7"/><circle cx="1" cy="-5.5" r="1.5"/><circle cx="-3" cy="5" r="1.5"/></g>`,
@@ -142,7 +148,7 @@ const TOP_SVG = {
   star: () => `<path d="M0 -13 L3.8 -4.4 L13 -4 L5.8 2 L8.2 12 L0 6.6 L-8.2 12 L-5.8 2 L-13 -4 L-3.8 -4.4Z" fill="#ffd23f" stroke="#e39a10" stroke-width="1.6"/>`,
   mint: () => `<path d="M0 -13 Q12 -4 0 13 Q-12 -4 0 -13Z" fill="#82dba4"/><path d="M0 -9 L0 10 M0 -2 L-4 -5 M0 3 L4 0" stroke="#4fae78" stroke-width="1.5" fill="none"/>`
 };
-const ROUNDISH = new Set(['pepperoni', 'olive', 'tomato', 'cucumber', 'meatball', 'blueberry', 'cherry', 'strawberry', 'egg', 'ham', 'avocado', 'salmon', 'mushroom', 'cheeseslice', 'mozzslice']);
+const ROUNDISH = new Set(['pepperoni', 'olive', 'tomato', 'cucumber', 'meatball', 'blueberry', 'cherry', 'strawberry', 'egg', 'ham', 'avocado', 'salmon', 'mushroom', 'cheeseslice', 'mozzslice', 'salami', 'banana', 'turkey', 'chicken']);
 function topSvg(id, x, y, rot, s, v) {
   const f = TOP_SVG[id]; if (!f) return '';
   const dust = DUST.has(id);
@@ -211,10 +217,17 @@ function drawDish(recipe, st) {
     } else s += `<circle cx="150" cy="150" r="96" fill="none" stroke="#e0cfb2" stroke-width="3" stroke-dasharray="8 8"/><circle cx="150" cy="150" r="32" fill="none" stroke="#e0cfb2" stroke-width="3" stroke-dasharray="6 6"/>`;
   } else if (sh === 'square') {
     if (base) {
+      if (recipe.deco === 'sub') {
+        s += `<rect x="62" y="80" width="176" height="176" rx="28" fill="${dk(col, 0.35)}" stroke="${dk(col, 0.6)}" stroke-width="4"/>` +
+          `<path d="M58 232 q10 -16 22 0 t22 0 t22 0 t22 0 t22 0 t22 0 t22 0 t18 0 V250 H58Z" fill="#6fbf4f" stroke="#3f8f33" stroke-width="2.5" stroke-linejoin="round"/>` +
+          `<path d="M62 242 q10 -12 22 0 t22 0 t22 0 t22 0 t22 0 t22 0 t22 0 V254 H62Z" fill="#f2a0a6" stroke="#d0707a" stroke-width="2.5" stroke-linejoin="round"/>` +
+          `<rect x="62" y="228" width="176" height="10" rx="5" fill="#ffd54f" stroke="#d9a21a" stroke-width="2"/>`;
+      }
       s += `<rect x="62" y="62" width="176" height="176" rx="28" fill="${dk(col, 0.22)}" stroke="${dk(col, 0.5)}" stroke-width="4"/><rect x="72" y="72" width="156" height="156" rx="20" fill="${bg}"/>`;
+      if (recipe.deco === 'waffle') { let g = ''; for (let i = 1; i < 5; i++) { const v = 72 + i * 31.2; g += `<path d="M${v} 74 V226 M74 ${v} H226" stroke="${dk(col, 0.42)}" stroke-width="5" stroke-linecap="round"/>`; } s += g; }
       const R2 = rng(9); for (let i = 0; i < 26; i++) s += `<ellipse cx="${(84 + R2() * 132).toFixed(0)}" cy="${(84 + R2() * 132).toFixed(0)}" rx="${(1.5 + R2() * 2).toFixed(1)}" ry="${(1 + R2() * 1.5).toFixed(1)}" fill="${dk(col, 0.25)}" opacity=".3"/>`;
       s += `<path d="M82 100 Q82 82 100 82" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".4"/>`;
-      if (L && L.cov > 0) { const h = 74 * L.cov; s += `<rect x="${150 - h}" y="${150 - h}" width="${h * 2}" height="${h * 2}" rx="${Math.min(16, h)}" fill="${lg}" stroke="${lo}" stroke-width="2.4"/>` + gloss(150 - h * 0.5, 150 - h * 0.55, h * 0.3, h * 0.1, 0.45); }
+      if (L && L.cov > 0) { const h = 74 * L.cov; s += `<rect x="${150 - h}" y="${150 - h}" width="${h * 2}" height="${h * 2}" rx="${Math.min(16, h)}" fill="${lg}" stroke="${lo}" stroke-width="2.4" opacity="${recipe.deco === 'waffle' ? 0.82 : 1}"/>` + gloss(150 - h * 0.5, 150 - h * 0.55, h * 0.3, h * 0.1, 0.45);  if (recipe.deco === 'waffle') { let g = ''; for (let k = 1; k < 5; k++) { const v = 72 + k * 31.2; g += `<path d="M${v} 74 V226 M74 ${v} H226" stroke="${dk(lo, 0.2)}" stroke-width="4" stroke-linecap="round" opacity=".3"/>`; } s += g; } }
     } else s += `<rect x="62" y="62" width="176" height="176" rx="28" fill="none" stroke="#e0cfb2" stroke-width="3" stroke-dasharray="8 8"/>`;
   } else if (sh === 'bowl') {
     s += `<circle cx="150" cy="150" r="114" fill="${D.lin('#f4f9fd', '#c4d6e6', 0, 0, 1, 1)}" stroke="#a9bfd1" stroke-width="5"/><circle cx="150" cy="150" r="98" fill="${D.rad('#ffffff', '#dfeaf3', 0.55, 0.6, 0.8)}" stroke="#c4d6e6" stroke-width="3"/>`;
@@ -265,6 +278,7 @@ function baseIcon(r, c) {
     case 'cupcake': s = `<path d="M12 32 L17 54 L43 54 L48 32 Z" fill="${D.lin('#ffc2d6', '#f27aa2')}" stroke="#d65a86" stroke-width="2.4" stroke-linejoin="round"/><path d="M22 34 L24 53 M30 34 V53 M38 34 L36 53" stroke="#d65a86" stroke-width="1.6" opacity=".5"/><path d="M9 33 Q6 12 30 10 Q54 12 51 33 Z" fill="${g}" ${st}/><path d="M17 24 Q20 16 28 14" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".45"/>`; break;
     case 'pizza': s = `<circle cx="30" cy="30" r="24" fill="${g}" stroke="${o}" stroke-width="5"/><circle cx="30" cy="30" r="18" fill="none" stroke="${lt(c, 0.5)}" stroke-width="2" opacity=".7"/>${crumb(24, 26)}${crumb(36, 34)}${crumb(30, 38)}`; break;
     case 'donut': s = `<path d="M30 6 a24 24 0 1 0 .01 0 Z M30 22 a8 8 0 1 1 -.01 0 Z" fill="${g}" ${st} fill-rule="evenodd"/><path d="M14 22 Q20 12 30 11" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".45"/>`; break;
+    case 'waffle': s = `<rect x="8" y="8" width="44" height="44" rx="9" fill="${g}" ${st}/><path d="M22 10 V50 M38 10 V50 M10 22 H50 M10 38 H50" stroke="${dk(c, 0.42)}" stroke-width="3" stroke-linecap="round"/>`; break;
     case 'sandwich': s = `<path d="M12 52 L12 26 Q4 22 7 14 Q14 6 30 8 Q46 6 53 14 Q56 22 48 26 L48 52 Z" fill="${g}" stroke="${o}" stroke-width="3" stroke-linejoin="round"/><path d="M18 46 V28 Q12 24 14 18 Q20 13 30 14 Q40 13 46 18 Q48 24 42 28 V46 Z" fill="${lt(c, 0.28)}"/>${crumb(26, 30)}${crumb(36, 38)}`; break;
     case 'sundae': s = `<path d="M8 30 Q8 54 30 54 Q52 54 52 30 Z" fill="${D.lin('#f4fbff', '#9fcfe6')}" stroke="#7fb2cc" stroke-width="2.4" stroke-linejoin="round"/><circle cx="20" cy="26" r="11" fill="${g}" ${st}/><circle cx="40" cy="26" r="11" fill="${g}" ${st}/><circle cx="30" cy="16" r="12" fill="${g}" ${st}/><circle cx="30" cy="5" r="3" fill="#d9283a"/>`; break;
     case 'cake': s = `<path d="M8 28 L8 46 Q30 58 52 46 L52 28 Z" fill="${dk(c, 0.1)}" ${st}/><ellipse cx="30" cy="28" rx="22" ry="11" fill="${g}" ${st}/><path d="M12 36 Q30 46 48 36" fill="none" stroke="${lt(c, 0.4)}" stroke-width="2" opacity=".6"/>`; break;
