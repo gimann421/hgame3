@@ -11,10 +11,12 @@ function loadSave() {
   if (!s || typeof s !== 'object') s = {};
   const b = Object.assign({}, DEFAULT_BAKER, s.baker && typeof s.baker === 'object' ? s.baker : {});
   b.name = Array.from(String(b.name || 'Baker')).slice(0, 14).join('') || 'Baker';
-  return { baker: b, made: !!s.made, stars: s.stars && typeof s.stars === 'object' ? s.stars : {}, orders: Array.isArray(s.orders) ? s.orders.filter(o => o && o.recipe && RECIPES.some(r => r.id === o.recipe) && o.spec && o.cust && recipeById(o.recipe).bases.some(b => b.id === o.spec.base)) : [], music: s.music !== false, voice: s.voice !== false };
+  return { baker: b, made: !!s.made, stars: s.stars && typeof s.stars === 'object' ? s.stars : {}, earned: Math.max(0, Math.floor(+s.earned || 0)), orders: Array.isArray(s.orders) ? s.orders.filter(o => o && o.recipe && RECIPES.some(r => r.id === o.recipe) && o.spec && o.cust && recipeById(o.recipe).bases.some(b => b.id === o.spec.base)) : [], music: s.music !== false, voice: s.voice !== false };
 }
 function persist() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} }
-const totalStars = () => RECIPES.reduce((n, r) => n + (+save.stars[r.id] || 0), 0);
+const bestStars = () => RECIPES.reduce((n, r) => n + (+save.stars[r.id] || 0), 0);
+// Every star she earns counts (replays too), so later recipes can always be reached.
+const totalStars = () => Math.max(save.earned || 0, bestStars());
 const unlocked = r => totalStars() >= r.unlock;
 
 // ---------- photos (stored on the device, in the game, not in Photos) ----------
@@ -442,6 +444,7 @@ async function serve() {
   if (!st.base && !st.tops.length && !st.layer) { Sound.nope(); speak('Make something first!'); return; }
   if (cook.free) { await savePhoto(cook.r, st, cook.r.name, 0); Sound.fanfare(3); toast('Yummy! Saved to your gallery 🖼️'); push(); cook.st = emptyState(); cook.hist = []; cook.tab = 'base'; cookTabs(); cookItems(); cookDraw(); return; }
   const o = cook.order, r = cook.r, res = scoreDish(r, o.spec, st), prev = totalStars();
+  save.earned = totalStars() + res.stars;
   if (res.stars > (+save.stars[r.id] || 0)) save.stars[r.id] = res.stars;
   const newly = RECIPES.filter(x => x.unlock > prev && x.unlock <= totalStars());
   persist();
