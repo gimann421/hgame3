@@ -10,7 +10,7 @@ function loadSave() {
   try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
   if (!s || typeof s !== 'object') s = {};
   const b = Object.assign({}, DEFAULT_BAKER, s.baker && typeof s.baker === 'object' ? s.baker : {});
-  b.name = String(b.name || 'Baker').slice(0, 14);
+  b.name = Array.from(String(b.name || 'Baker')).slice(0, 14).join('') || 'Baker';
   return { baker: b, made: !!s.made, stars: s.stars && typeof s.stars === 'object' ? s.stars : {}, orders: Array.isArray(s.orders) ? s.orders.filter(o => o && o.recipe && RECIPES.some(r => r.id === o.recipe) && o.spec && o.cust && recipeById(o.recipe).bases.some(b => b.id === o.spec.base)) : [], music: s.music !== false, voice: s.voice !== false };
 }
 function persist() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} }
@@ -76,7 +76,7 @@ function speak(text) {
   } catch (e) {}
 }
 const PLURAL = { strawberry: 'strawberries', cherry: 'cherries', tomato: 'tomatoes', 'star candy': 'star candies', 'cheese slice': 'cheese slices', 'choc chips': 'choc chips' };
-const plural = (nm, n) => n === 1 ? nm : (PLURAL[nm] || nm + 's');
+const plural = (nm, n) => n === 1 ? nm : (PLURAL[nm] || (/[^aeiou]y$/.test(nm) ? nm.slice(0, -1) + 'ies' : nm + 's'));
 function orderSpeech(o, r) {
   const sp = o.spec, b = r.bases.find(x => x.id === sp.base);
   const parts = [];
@@ -271,7 +271,7 @@ function showCreator(opts) {
     $('#items').innerHTML = list.map(i => `<button class="it ${i.on ? 'on' : ''}" data-k="${i.k}">${i.h}</button>`).join('');
   };
   $('#nm').value = save.baker.name;
-  $('#nm').addEventListener('input', e => { save.baker.name = e.target.value.slice(0, 14); persist(); });
+  $('#nm').addEventListener('input', e => { save.baker.name = Array.from(e.target.value).slice(0, 14).join(''); persist(); });
   $('#nm').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
   $('#tabs').addEventListener('click', e => { const t = e.target.closest('.tab'); if (!t) return; tab = t.dataset.t; Sound.swish(); speak((CR_TABS.find(x => x.id === tab) || {}).n); tabs(); items(); });
   $('#items').addEventListener('click', e => {
