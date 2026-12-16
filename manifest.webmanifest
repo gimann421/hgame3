@@ -1,6 +1,6 @@
 {
-  "name": "Sweet Stack Bakery",
-  "short_name": "Sweet Stack",
+  "name": "Harper's Happy Bakes",
+  "short_name": "Happy Bakes",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

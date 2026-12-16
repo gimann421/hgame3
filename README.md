@@ -1,4 +1,4 @@
-# Sweet Stack Bakery
+# Harper's Happy Bakes
 
 A bakery game for iPad (works in any browser). It's for family use only.
 

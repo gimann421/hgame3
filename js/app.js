@@ -1,4 +1,4 @@
-// Sweet Stack Bakery: game logic.
+// Harper's Happy Bakes: game logic.
 const $ = s => document.querySelector(s);
 const app = $('#app'), overlay = $('#overlay');
 const KEY = 'ssb-save-1';
@@ -249,7 +249,7 @@ const CR_TABS = [
 function showCreator(opts) {
   const first = !!(opts && opts.first); let tab = 'skin';
   app.innerHTML = `<div class="screen creator">
-    <div class="bar">${first ? '<span style="width:56px"></span>' : '<button class="btn round" id="back" aria-label="Back">⬅️</button>'}<div class="title">${first ? 'Create your baker!' : 'Your baker'}</div><button class="btn round" id="dice" aria-label="Surprise me">🎲</button></div>
+    <div class="bar">${first ? '<span style="width:56px"></span>' : '<button class="btn round" id="back" aria-label="Back">⬅️</button>'}<div class="title">${first ? "Harper's Happy Bakes 🧁" : 'Your baker'}</div><button class="btn round" id="dice" aria-label="Surprise me">🎲</button></div>
     <div class="stage"><div class="prev" id="prev"></div>
       <div class="namebox">✏️ <input id="nm" maxlength="14" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Baker name"></div></div>
     <div class="panel"><div class="scroll"><nav class="tabs" id="tabs"></nav></div><div class="scroll items" id="items"></div>
