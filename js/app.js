@@ -110,8 +110,10 @@ function sizeIcon(r, t) { return t; }
 function makeSpec(r) {
   const spec = { base: pick(r.bases).id, layer: null, tops: {}, cook: false };
   if (r.layers && Math.random() < r.layerChance) spec.layer = pick(r.layers);
-  const pool = r.tops.slice(), maxK = totalStars() < 4 ? 2 : 3, k = Math.min(pool.length, 1 + Math.floor(Math.random() * maxK));
-  for (let i = 0; i < k; i++) { const id = pool.splice(Math.floor(Math.random() * pool.length), 1)[0]; spec.tops[id] = DUST.has(id) ? 1 + Math.floor(Math.random() * 3) : 2 + Math.floor(Math.random() * 4); }
+  const put = id => { spec.tops[id] = DUST.has(id) ? 1 + Math.floor(Math.random() * 3) : 2 + Math.floor(Math.random() * 4); };
+  (r.always || []).forEach(put);
+  const pool = r.tops.filter(t => !(r.always || []).includes(t)), maxK = totalStars() < 4 ? 2 : 3, k = Math.min(pool.length, 1 + Math.floor(Math.random() * maxK));
+  for (let i = 0; i < k; i++) put(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
   spec.cook = r.cook ? (r.cook.mode === 'req' ? true : Math.random() < 0.5) : false;
   return spec;
 }
