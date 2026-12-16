@@ -11,7 +11,7 @@ function loadSave() {
   if (!s || typeof s !== 'object') s = {};
   const b = Object.assign({}, DEFAULT_BAKER, s.baker && typeof s.baker === 'object' ? s.baker : {});
   b.name = String(b.name || 'Baker').slice(0, 14);
-  return { baker: b, made: !!s.made, stars: s.stars && typeof s.stars === 'object' ? s.stars : {}, orders: Array.isArray(s.orders) ? s.orders.filter(o => o && o.recipe && RECIPES.some(r => r.id === o.recipe) && o.spec && o.cust) : [], music: s.music !== false, voice: s.voice !== false };
+  return { baker: b, made: !!s.made, stars: s.stars && typeof s.stars === 'object' ? s.stars : {}, orders: Array.isArray(s.orders) ? s.orders.filter(o => o && o.recipe && RECIPES.some(r => r.id === o.recipe) && o.spec && o.cust && recipeById(o.recipe).bases.some(b => b.id === o.spec.base)) : [], music: s.music !== false, voice: s.voice !== false };
 }
 function persist() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} }
 const totalStars = () => RECIPES.reduce((n, r) => n + (+save.stars[r.id] || 0), 0);
