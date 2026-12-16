@@ -112,13 +112,17 @@ function drawCustomer(c, mood) {
 }
 
 // ---------- toppings (each drawn around 0,0, about 28 wide) ----------
+const shreds = (a, b, c) => `<g><rect x="-10" y="-7" width="10" height="3.8" rx="1.9" fill="${a}" transform="rotate(25)"/><rect x="0" y="-1" width="10" height="3.8" rx="1.9" fill="${b}" transform="rotate(-30)"/><rect x="-7" y="4" width="10" height="3.8" rx="1.9" fill="${c}" transform="rotate(8)"/></g>`;
 const TOP_SVG = {
   pepperoni: () => `<circle r="13" fill="#d4453a"/><circle r="9" fill="none" stroke="#b02a22" stroke-width="1.2" opacity=".6"/><circle cx="-4" cy="-3" r="2.2" fill="#a62a22"/><circle cx="5" cy="2" r="2.2" fill="#a62a22"/><circle cx="-1" cy="7" r="1.8" fill="#a62a22"/><circle cx="6" cy="-7" r="1.4" fill="#e86a5e"/>`,
   mushroom: () => `<rect x="-4.5" y="1" width="9" height="12" rx="3.5" fill="#efdfc4"/><path d="M-15 3 Q-15 -14 0 -14 Q15 -14 15 3 Q0 7 -15 3 Z" fill="#f6ead6"/><path d="M-11 -2 Q0 -12 11 -2" fill="none" stroke="#d6bf98" stroke-width="2"/><circle cx="-5" cy="-5" r="2" fill="#dcc7a2"/><circle cx="6" cy="-3" r="1.6" fill="#dcc7a2"/>`,
   olive: () => `<circle r="10" fill="#33333f"/><circle r="4.2" fill="#f1e2a4" stroke="#2a2a33"/><circle cx="-5" cy="-5" r="1.6" fill="#6b6b7c"/>`,
   basil: () => `<path d="M0 -15 Q14 -4 0 15 Q-14 -4 0 -15Z" fill="#43a64e"/><path d="M0 -11 L0 12 M0 -3 L-5 -7 M0 3 L5 -1" stroke="#2c7d38" stroke-width="1.5" fill="none"/>`,
   pepper: () => `<path d="M-13 5 Q0 -13 13 5" fill="none" stroke="#3f8f33" stroke-width="8.5" stroke-linecap="round"/><path d="M-13 5 Q0 -13 13 5" fill="none" stroke="#69c455" stroke-width="5.5" stroke-linecap="round"/>`,
-  cheese: () => `<g fill="#ffd34d"><rect x="-10" y="-7" width="10" height="3.8" rx="1.9" transform="rotate(25)"/><rect x="0" y="-1" width="10" height="3.8" rx="1.9" transform="rotate(-30)"/><rect x="-7" y="4" width="10" height="3.8" rx="1.9" transform="rotate(8)"/></g>`,
+  cheese: () => shreds('#fffbe9', '#fffbe9', '#fffbe9'),
+  cheddar: () => shreds('#f4a81d', '#f4a81d', '#f4a81d'),
+  cheeseblend: () => shreds('#fffbe9', '#f4a81d', '#fff2b8'),
+  mozzslice: () => `<circle r="14" fill="#fffdf4"/><circle r="10" fill="none" stroke="#efe6c8" stroke-width="2"/><circle cx="-4" cy="3" r="2" fill="#f1ead2"/><circle cx="5" cy="-4" r="1.6" fill="#f1ead2"/>`,
   tomato: () => `<circle r="12.5" fill="#e0402f"/><circle r="8.5" fill="#f58472"/><g fill="#ffe3a8"><ellipse cx="-3.5" cy="-2" rx="1.7" ry="2.5"/><ellipse cx="3.5" cy="-2" rx="1.7" ry="2.5"/><ellipse cx="0" cy="4" rx="1.7" ry="2.5"/></g>`,
   ham: () => `<rect x="-14" y="-12" width="28" height="24" rx="8" fill="#f6a6a8"/><path d="M-8 -4 Q0 2 8 -4 M-8 4 Q0 9 8 4" fill="none" stroke="#e0838a" stroke-width="2"/>`,
   cheeseslice: () => `<rect x="-14" y="-14" width="28" height="28" rx="3" fill="#ffd54f" transform="rotate(8)"/><circle cx="-4" cy="-3" r="2.8" fill="#eeb024"/><circle cx="6" cy="6" r="2.2" fill="#eeb024"/><circle cx="7" cy="-7" r="1.6" fill="#eeb024"/>`,
@@ -138,7 +142,7 @@ const TOP_SVG = {
   star: () => `<path d="M0 -13 L3.8 -4.4 L13 -4 L5.8 2 L8.2 12 L0 6.6 L-8.2 12 L-5.8 2 L-13 -4 L-3.8 -4.4Z" fill="#ffd23f" stroke="#e39a10" stroke-width="1.6"/>`,
   mint: () => `<path d="M0 -13 Q12 -4 0 13 Q-12 -4 0 -13Z" fill="#82dba4"/><path d="M0 -9 L0 10 M0 -2 L-4 -5 M0 3 L4 0" stroke="#4fae78" stroke-width="1.5" fill="none"/>`
 };
-const ROUNDISH = new Set(['pepperoni', 'olive', 'tomato', 'cucumber', 'meatball', 'blueberry', 'cherry', 'strawberry', 'egg', 'ham', 'avocado', 'salmon', 'mushroom', 'cheeseslice']);
+const ROUNDISH = new Set(['pepperoni', 'olive', 'tomato', 'cucumber', 'meatball', 'blueberry', 'cherry', 'strawberry', 'egg', 'ham', 'avocado', 'salmon', 'mushroom', 'cheeseslice', 'mozzslice']);
 function topSvg(id, x, y, rot, s, v) {
   const f = TOP_SVG[id]; if (!f) return '';
   const dust = DUST.has(id);
@@ -179,13 +183,17 @@ function drawDish(recipe, st) {
   if (sh === 'round') {
     if (!base) s += `<circle cx="150" cy="150" r="96" fill="none" stroke="#e0cfb2" stroke-width="3" stroke-dasharray="8 8"/>`;
     else {
-      const R = recipe.deco === 'liner' ? 92 : 96;
+      const R = recipe.deco === 'liner' ? 92 : recipe.deco === 'sundae' ? 86 : 96;
+      if (recipe.deco === 'sundae') {
+        s += `<circle cx="150" cy="150" r="112" fill="${D.rad('#f4fbff', '#bfe0f2', 0.4, 0.3, 0.9)}" stroke="#8fc3de" stroke-width="4" opacity=".92"/><circle cx="150" cy="150" r="98" fill="none" stroke="#fff" stroke-width="3" opacity=".7"/>`;
+        [[-40, 28, 52], [42, 30, 50], [0, -42, 54]].forEach(q => { s += `<circle cx="${150 + q[0]}" cy="${150 + q[1]}" r="${q[2]}" fill="${bg}" stroke="${edge}" stroke-width="3.5"/>`; });
+      }
       if (recipe.deco === 'liner') {
         s += `<path d="${wobble(110, 18, 2, 5)}" fill="${D.rad('#ffc2d6', '#f27aa2', 0.4, 0.3, 0.9)}" stroke="#d65a86" stroke-width="3"/>`;
         for (let a = 0; a < 360; a += 15) { const r = a * Math.PI / 180; s += `<path d="M${150 + Math.cos(r) * 94} ${150 + Math.sin(r) * 94} L${150 + Math.cos(r) * 108} ${150 + Math.sin(r) * 108}" stroke="#d65a86" stroke-width="2" opacity=".35"/>`; }
       }
       if (recipe.deco === 'liner2') s += `<circle cx="150" cy="150" r="106" fill="${D.rad(lt(col, 0.3), col, 0.4, 0.3, 0.9)}" stroke="${edge}" stroke-width="3"/>`;
-      s += `<circle cx="150" cy="150" r="${R}" fill="${bg}" stroke="${edge}" stroke-width="${recipe.deco === 'crust' ? 12 : 4}"/>`;
+      if (recipe.deco !== 'sundae') s += `<circle cx="150" cy="150" r="${R}" fill="${bg}" stroke="${edge}" stroke-width="${recipe.deco === 'crust' ? 12 : 4}"/>`;
       if (recipe.deco === 'crust') s += `<circle cx="150" cy="150" r="${R - 7}" fill="none" stroke="${lt(col, 0.45)}" stroke-width="2.5" opacity=".6"/>`;
       s += crumbs(R, 11, col, 34, R - 10) + `<path d="M${150 - R * 0.75} ${150 - R * 0.32} A${R * 0.82} ${R * 0.82} 0 0 1 ${150 - R * 0.28} ${150 - R * 0.76}" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".35"/>`;
     }
@@ -258,6 +266,7 @@ function baseIcon(r, c) {
     case 'pizza': s = `<circle cx="30" cy="30" r="24" fill="${g}" stroke="${o}" stroke-width="5"/><circle cx="30" cy="30" r="18" fill="none" stroke="${lt(c, 0.5)}" stroke-width="2" opacity=".7"/>${crumb(24, 26)}${crumb(36, 34)}${crumb(30, 38)}`; break;
     case 'donut': s = `<path d="M30 6 a24 24 0 1 0 .01 0 Z M30 22 a8 8 0 1 1 -.01 0 Z" fill="${g}" ${st} fill-rule="evenodd"/><path d="M14 22 Q20 12 30 11" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".45"/>`; break;
     case 'sandwich': s = `<path d="M12 52 L12 26 Q4 22 7 14 Q14 6 30 8 Q46 6 53 14 Q56 22 48 26 L48 52 Z" fill="${g}" stroke="${o}" stroke-width="3" stroke-linejoin="round"/><path d="M18 46 V28 Q12 24 14 18 Q20 13 30 14 Q40 13 46 18 Q48 24 42 28 V46 Z" fill="${lt(c, 0.28)}"/>${crumb(26, 30)}${crumb(36, 38)}`; break;
+    case 'sundae': s = `<path d="M8 30 Q8 54 30 54 Q52 54 52 30 Z" fill="${D.lin('#f4fbff', '#9fcfe6')}" stroke="#7fb2cc" stroke-width="2.4" stroke-linejoin="round"/><circle cx="20" cy="26" r="11" fill="${g}" ${st}/><circle cx="40" cy="26" r="11" fill="${g}" ${st}/><circle cx="30" cy="16" r="12" fill="${g}" ${st}/><circle cx="30" cy="5" r="3" fill="#d9283a"/>`; break;
     case 'cake': s = `<path d="M8 28 L8 46 Q30 58 52 46 L52 28 Z" fill="${dk(c, 0.1)}" ${st}/><ellipse cx="30" cy="28" rx="22" ry="11" fill="${g}" ${st}/><path d="M12 36 Q30 46 48 36" fill="none" stroke="${lt(c, 0.4)}" stroke-width="2" opacity=".6"/>`; break;
     case 'pasta': s = [[18, 0], [26, 1], [34, 2], [42, 3]].map(p => `<path d="M10 ${p[0] + 6} q10 -14 20 0 t20 0" fill="none" stroke="${o}" stroke-width="8" stroke-linecap="round"/><path d="M10 ${p[0] + 6} q10 -14 20 0 t20 0" fill="none" stroke="${p[1] % 2 ? c : lt(c, 0.15)}" stroke-width="5.4" stroke-linecap="round"/>`).join('') + `<path d="M14 18 q8 -10 16 -2" fill="none" stroke="#fff" stroke-width="2" opacity=".6" stroke-linecap="round"/>`; break;
     case 'sushi': s = `<ellipse cx="30" cy="38" rx="23" ry="14" fill="${g}" ${st}/><ellipse cx="30" cy="32" rx="19" ry="10" fill="${lt(c, 0.2)}"/><rect x="26" y="20" width="9" height="30" rx="3" fill="#2a3a30" opacity=".9" transform="rotate(8 30 36)"/>${[[18, 34], [24, 28], [38, 30], [42, 38], [32, 40]].map(p => `<ellipse cx="${p[0]}" cy="${p[1]}" rx="3" ry="1.6" fill="#fff" opacity=".7"/>`).join('')}`; break;
@@ -271,7 +280,7 @@ function layerIcon(kind, c) {
   let s = '';
   if (kind === 'Frosting') s = `<ellipse cx="30" cy="48" rx="19" ry="8" fill="${g}" ${st}/><ellipse cx="30" cy="36" rx="15" ry="7.5" fill="${g}" ${st}/><ellipse cx="30" cy="25" rx="10.5" ry="6.5" fill="${g}" ${st}/><path d="M24 22 Q30 2 36 22 Z" fill="${g}" ${st}/><path d="M16 46 Q24 50 34 50 M20 34 Q26 38 34 37" fill="none" stroke="#fff" stroke-width="2" opacity=".5" stroke-linecap="round"/>`;
   else if (kind === 'Glaze') s = `<path d="M6 32 Q8 10 30 10 Q52 10 54 32 L54 34 Q50 28 47 38 Q45 46 41 37 Q38 30 34 42 Q31 50 27 38 Q24 30 20 40 Q16 46 13 36 Q10 30 6 34 Z" fill="${g}" ${st}/><path d="M16 22 Q20 14 30 13" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".55"/>`;
-  else if (kind === 'Sauce') s = `<path d="M52 6 L30 34" stroke="#8d9aa5" stroke-width="5" stroke-linecap="round"/><circle cx="22" cy="40" r="15" fill="${D.lin('#e8eef3', '#aab7c2')}" stroke="#7d8b97" stroke-width="2.4"/><circle cx="22" cy="40" r="11" fill="${g}" ${st}/><path d="M14 36 Q16 31 22 30" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".6"/>`;
+  else if (kind === 'Sauce' || kind === 'Syrup') s = `<path d="M52 6 L30 34" stroke="#8d9aa5" stroke-width="5" stroke-linecap="round"/><circle cx="22" cy="40" r="15" fill="${D.lin('#e8eef3', '#aab7c2')}" stroke="#7d8b97" stroke-width="2.4"/><circle cx="22" cy="40" r="11" fill="${g}" ${st}/><path d="M14 36 Q16 31 22 30" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".6"/>`;
   else if (kind === 'Spread') s = `<path d="M10 52 L46 14" stroke="#a9b4be" stroke-width="9" stroke-linecap="round"/><path d="M44 16 L54 6" stroke="#8d5a33" stroke-width="9" stroke-linecap="round"/><ellipse cx="18" cy="42" rx="12" ry="7" fill="${g}" ${st}/>`;
   else s = `<path d="M52 6 L32 30" stroke="#b08a60" stroke-width="5" stroke-linecap="round"/><ellipse cx="22" cy="40" rx="15" ry="12" fill="${D.lin('#f1f4f7', '#b8c4ce')}" stroke="#7d8b97" stroke-width="2.4" transform="rotate(-35 22 40)"/><ellipse cx="22" cy="40" rx="11" ry="8.5" fill="${g}" ${st} transform="rotate(-35 22 40)"/>`;
   return `<svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">${D.out()}${s}</svg>`;

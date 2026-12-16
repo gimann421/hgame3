@@ -75,7 +75,7 @@ function speak(text) {
     ss.speak(u);
   } catch (e) {}
 }
-const PLURAL = { strawberry: 'strawberries', cherry: 'cherries', tomato: 'tomatoes', 'star candy': 'star candies', 'cheese slice': 'cheese slices', 'choc chips': 'choc chips' };
+const PLURAL = { strawberry: 'strawberries', cherry: 'cherries', tomato: 'tomatoes', 'star candy': 'star candies', 'cheese slice': 'cheese slices', mozzarella: 'mozzarella slices', 'choc chips': 'choc chips' };
 const plural = (nm, n) => n === 1 ? nm : (PLURAL[nm] || (/[^aeiou]y$/.test(nm) ? nm.slice(0, -1) + 'ies' : nm + 's'));
 function orderSpeech(o, r) {
   const sp = o.spec, b = r.bases.find(x => x.id === sp.base);
@@ -111,8 +111,8 @@ function makeSpec(r) {
   const spec = { base: pick(r.bases).id, layer: null, tops: {}, cook: false };
   if (r.layers && Math.random() < r.layerChance) spec.layer = pick(r.layers);
   const put = id => { spec.tops[id] = DUST.has(id) ? 1 + Math.floor(Math.random() * 3) : 2 + Math.floor(Math.random() * 4); };
-  (r.always || []).forEach(put);
-  const pool = r.tops.filter(t => !(r.always || []).includes(t)), maxK = totalStars() < 4 ? 2 : 3, k = Math.min(pool.length, 1 + Math.floor(Math.random() * maxK));
+  if (r.oneOf) put(pick(r.oneOf));
+  const pool = r.tops.filter(t => !(r.oneOf || []).includes(t)), maxK = totalStars() < 4 ? 2 : 3, k = Math.min(pool.length, 1 + Math.floor(Math.random() * maxK));
   for (let i = 0; i < k; i++) put(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
   spec.cook = r.cook ? (r.cook.mode === 'req' ? true : Math.random() < 0.5) : false;
   return spec;
@@ -351,7 +351,7 @@ function armBtn(sel, msg) { const b = $(sel); if (b) { b.classList.add('armed');
 function nudge(msg) { const it = $('#items'); if (it) { it.classList.remove('pulse'); void it.offsetWidth; it.classList.add('pulse'); } speak(msg); }
 function cookTabs() {
   const r = cook.r, t = [{ id: 'base', i: '🥣', n: 'Base' }];
-  if (r.layers) t.push({ id: 'layer', i: { Frosting: '🧁', Glaze: '🍩', Sauce: '🍅', Spread: '🧈', Filling: '🥧' }[r.layerName] || '🎨', n: r.layerName });
+  if (r.layers) t.push({ id: 'layer', i: { Frosting: '🧁', Glaze: '🍩', Sauce: '🍅', Syrup: '🍯', Spread: '🧈', Filling: '🥧' }[r.layerName] || '🎨', n: r.layerName });
   t.push({ id: 'tops', i: '🍓', n: 'Toppings' });
   if (r.cook) t.push({ id: 'cook', i: r.cook.label === 'Pot' ? '🍲' : r.cook.label === 'Toaster' ? '🍞' : '🔥', n: r.cook.label });
   cook.tabList = t;
