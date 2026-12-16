@@ -141,13 +141,33 @@ function scatter(r, spec, seed) {
 }
 const perfectState = (r, spec, seed) => ({ base: spec.base, layer: spec.layer ? { id: spec.layer, cov: 1 } : null, tops: scatter(r, spec, seed || 5), heat: spec.cook ? 0.6 : 0 });
 
+const baseImg = (r, c) => `<span class="pimg">${baseIcon(r, c)}</span>`;
+const layerImg = (r, id) => `<span class="pimg">${layerIcon(r.layerName, LAYERS[id].color)}</span>`;
 const swatch = (c, drop) => `<i class="sw ${drop ? 'drop' : ''}" style="background:radial-gradient(circle at 35% 30%, ${lt(c, 0.45)}, ${c})"></i>`;
 const dotsFor = n => '<span class="lvl">' + '●'.repeat(n) + '</span>';
+const AMT_MAX = 30;
+function amtState(id, t, c) { if (t == null) return c ? 'no' : ''; if (!c) return ''; const [lo, hi] = DUST.has(id) ? DUST_RANGES[t] : [t, t]; return c < lo ? 'low' : c > hi ? 'over' : 'ok'; }
+function amtHTML(id, t, c) {
+  if (t == null) return `<div class="abar x">${c ? '🚫' : ''}</div>`;
+  const s = amtState(id, t, c);
+  if (DUST.has(id)) { const [lo, hi] = DUST_RANGES[t]; return `<div class="abar dust"><i class="z" style="left:${(lo - 1) / AMT_MAX * 100}%;width:${(hi - lo + 1) / AMT_MAX * 100}%"></i><i class="f ${s}" style="width:${Math.min(c, AMT_MAX) / AMT_MAX * 100}%"></i></div>`; }
+  const S = Math.max(6, t + 3); let cells = '';
+  for (let i = 1; i <= S; i++) cells += `<i class="cell ${i <= c ? 'on' : ''} ${i === t ? 'tgt' : ''} ${i <= c ? (i > t ? 'over' : i === t ? 'ok' : 'low') : ''}"></i>`;
+  return `<div class="abar cells">${cells}${c > S ? '<b>+</b>' : ''}</div>`;
+}
+function updateAmt() {
+  const el = $('#amt'); if (!el || !cook) return;
+  if (cook.free || cook.tab !== 'tops' || !cook.sel) { el.classList.remove('on'); cook.lastAmt = ''; return; }
+  const c = cook.st.tops.filter(t => t.id === cook.sel).length, t = cook.spec.tops[cook.sel], s = amtState(cook.sel, t, c);
+  el.innerHTML = `<span class="ai">${topIcon(cook.sel)}</span>${amtHTML(cook.sel, t, c)}<span class="am">${{ ok: '✅', over: '⬆️' }[s] || ''}</span>`;
+  el.classList.add('on');
+  const key = cook.sel + s; if (s === 'ok' && cook.lastAmt !== key) Sound.ding(0); cook.lastAmt = key;
+}
 function ticketRows(r, spec) {
   const b = r.bases.find(x => x.id === spec.base);
-  let h = `<div class="row" title="${esc(b.name)}">${swatch(b.color)}<span class="rl">${r.icon}</span></div>`;
-  if (spec.layer) h += `<div class="row" title="${esc(LAYERS[spec.layer].name)}">${swatch(LAYERS[spec.layer].color, true)}<span class="rl">${{ Frosting: '🧁', Glaze: '🍩', Sauce: '🍅', Spread: '🧈', Filling: '🥧' }[r.layerName] || '🎨'}</span></div>`;
-  Object.keys(spec.tops).forEach(id => { const n = spec.tops[id]; h += `<div class="row" title="${esc(TOPPING_NAMES[id])}">${topIcon(id)}${DUST.has(id) ? dotsFor(n) : `<span class="num">${n}</span>`}</div>`; });
+  let h = `<div class="row" title="${esc(b.name)}">${baseImg(r, b.color)}</div>`;
+  if (spec.layer) h += `<div class="row" title="${esc(LAYERS[spec.layer].name)}">${layerImg(r, spec.layer)}</div>`;
+  Object.keys(spec.tops).forEach(id => { const n = spec.tops[id]; h += `<div class="row" title="${esc(TOPPING_NAMES[id])}">${topIcon(id)}${DUST.has(id) ? `<span class="tb">${amtHTML(id, n, 0)}</span>` : `<span class="num">${n}</span>`}</div>`; });
   if (spec.cook) h += `<div class="row">🔥<span class="rl">➜</span>😋</div>`;
   return h;
 }
@@ -157,18 +177,18 @@ function scoreDish(r, spec, st) {
   const lines = [], parts = [];
   const add = (w, s, kind, text, pic) => { parts.push([w, s]); lines.push({ kind, text, pic }); };
   const kindOf = s => s >= 0.85 ? 'good' : s >= 0.4 ? 'meh' : 'bad';
-  const want = r.bases.find(b => b.id === spec.base), bp = swatch(want.color), got = r.bases.find(b => b.id === st.base);
+  const want = r.bases.find(b => b.id === spec.base), bp = baseImg(r, want.color), got = r.bases.find(b => b.id === st.base);
   if (!got) add(0.2, 0, 'bad', `You forgot the ${want.name.toLowerCase()}!`, bp);
   else if (got.id === want.id) add(0.2, 1, 'good', `${want.name}, just right!`, bp);
   else add(0.2, 0.2, 'meh', `It wanted ${want.name.toLowerCase()}, you used ${got.name.toLowerCase()}.`, bp);
-  const lw = spec.layer && LAYERS[spec.layer], lp = spec.layer ? swatch(LAYERS[spec.layer].color, true) : '', lname = (r.layerName || 'layer').toLowerCase();
+  const lw = spec.layer && LAYERS[spec.layer], lp = spec.layer ? layerImg(r, spec.layer) : '', lname = (r.layerName || 'layer').toLowerCase();
   const gl = st.layer && st.layer.cov > 0.1 ? st.layer : null;
   if (spec.layer) {
     if (!gl) add(0.2, 0, 'bad', `You forgot the ${lw.name.toLowerCase()} ${lname}!`, lp);
     else if (gl.id !== spec.layer) add(0.2, 0.25, 'meh', `It wanted ${lw.name.toLowerCase()} ${lname}, not ${LAYERS[gl.id].name.toLowerCase()}.`, lp);
     else if (gl.cov < 0.7) add(0.2, 0.65, 'meh', `Right ${lname}, but spread a bit more.`, lp);
     else add(0.2, 1, 'good', `Lovely ${lw.name.toLowerCase()} ${lname}!`, lp);
-  } else if (gl) add(0.2, 0.5, 'meh', `It didn't need any ${lname}.`, swatch(LAYERS[gl.id].color, true));
+  } else if (gl) add(0.2, 0.5, 'meh', `It didn't need any ${lname}.`, layerImg(r, gl.id));
   const counts = {}; (st.tops || []).forEach(t => { counts[t.id] = (counts[t.id] || 0) + 1; });
   const ids = Object.keys(spec.tops), extras = Object.keys(counts).filter(id => !spec.tops[id]);
   let topSum = 0;
@@ -182,10 +202,10 @@ function scoreDish(r, spec, st) {
       s = n === 0 ? 0 : Math.max(0.2, 1 - 0.3 * Math.abs(n - t));
       txt = n === 0 ? `You forgot the ${nm}!` : n === t ? `${t} ${nm}: exactly right!` : `${nm[0].toUpperCase() + nm.slice(1)}: wanted ${t}, you put ${n}.`;
     }
-    topSum += s; lines.push({ kind: kindOf(s), text: txt, pic: topIcon(id) });
+    topSum += s; lines.push({ kind: kindOf(s), text: txt, pic: topIcon(id), bar: amtHTML(id, t, n) });
   });
   let tops = ids.length ? topSum / ids.length : 1;
-  if (extras.length) { tops *= Math.max(0.5, 1 - 0.12 * extras.length); lines.push({ kind: 'meh', text: `Extra ${extras.map(e => TOPPING_NAMES[e].toLowerCase()).join(', ')} wasn't ordered.`, pic: topIcon(extras[0]) }); }
+  if (extras.length) { tops *= Math.max(0.5, 1 - 0.12 * extras.length); lines.push({ kind: 'meh', text: `Extra ${extras.map(e => TOPPING_NAMES[e].toLowerCase()).join(', ')} wasn't ordered.`, pic: topIcon(extras[0]), bar: amtHTML(extras[0], null, counts[extras[0]]) }); }
   parts.push([0.4, tops]);
   const h = st.heat || 0, verb = r.cook ? (r.cook.label === 'Oven' ? 'baked' : r.cook.label === 'Pot' ? 'cooked' : 'toasted') : 'cooked';
   if (spec.cook) {
@@ -311,7 +331,7 @@ function showCook(opts) {
     <div class="bar"><button class="btn round" id="back" aria-label="Back">⬅️</button><div class="title"><span class="bi">${r.icon}</span> ${free ? '🎨' : esc(who)}</div>
       <button class="btn round" id="undo" aria-label="Undo">↩️</button><button class="btn round" id="clear" aria-label="Start over">🗑️</button>${free ? '<button class="btn round" id="photo" aria-label="Take a photo">📸</button>' : ''}<button class="btn round" id="vox" aria-label="Voice">${save.voice ? '🔊' : '🔈'}</button><button class="btn go" id="serve"><span class="bi">✅</span> ${free ? 'Done' : 'Serve'}</button></div>
     <div class="work">${free ? '' : `<aside class="ticket" id="ticket" role="button" aria-label="Hear the order"><div class="t"><span class="face">${drawCustomer(opts.order.cust, 'wait')}</span><span class="spk">🔊</span></div><div class="mini">${drawDish(r, perfectState(r, cook.spec, 5))}</div><div class="rows">${ticketRows(r, cook.spec)}</div></aside>`}
-      <div class="dishwrap"><div id="dish"></div></div></div>
+      <div class="dishwrap"><div class="amt" id="amt"></div><div id="dish"></div></div></div>
     <div class="panel"><div class="scroll"><nav class="tabs" id="tabs"></nav></div><div class="scroll items" id="items"></div></div></div>`;
   cookTabs(); cookItems(); cookDraw();
   $('#vox').onclick = e => { save.voice = !save.voice; persist(); e.currentTarget.textContent = save.voice ? '🔊' : '🔈'; if (save.voice) speak(free ? 'Free bake' : orderSpeech(cook.order, r)); else if ('speechSynthesis' in window) speechSynthesis.cancel(); };
@@ -339,10 +359,10 @@ function cookTabs() {
 function cookItems() {
   const r = cook.r, el = $('#items'), st = cook.st;
   if (cook.tab === 'base') {
-    el.innerHTML = r.bases.map(b => `<button class="it ${st.base === b.id ? 'on' : ''}" data-b="${b.id}">${swatch(b.color)}<span class="nm">${esc(b.name)}</span>${!st.base && b === r.bases[0] ? '<span class="hand">👆</span>' : ''}</button>`).join('');
+    el.innerHTML = r.bases.map(b => `<button class="it ${st.base === b.id ? 'on' : ''}" data-b="${b.id}">${baseImg(r, b.color)}<span class="nm">${esc(b.name)}</span>${!st.base && b === r.bases[0] ? '<span class="hand">👆</span>' : ''}</button>`).join('');
     el.onclick = e => { const b = e.target.closest('[data-b]'); if (!b) return; push(); st.base = b.dataset.b; speak(r.bases.find(x => x.id === st.base).name); Sound.pop(); sparkle(e.clientX, e.clientY, 3); cookDraw(); cookItems(); };
   } else if (cook.tab === 'layer') {
-    el.innerHTML = r.layers.map(id => `<button class="it ${cook.sel === id ? 'on' : ''}" data-l="${id}">${swatch(LAYERS[id].color, true)}<span class="nm">${esc(LAYERS[id].name)}</span>${!cook.sel && id === r.layers[0] ? '<span class="hand">👆</span>' : ''}</button>`).join('');
+    el.innerHTML = r.layers.map(id => `<button class="it ${cook.sel === id ? 'on' : ''}" data-l="${id}">${layerImg(r, id)}<span class="nm">${esc(LAYERS[id].name)}</span>${!cook.sel && id === r.layers[0] ? '<span class="hand">👆</span>' : ''}</button>`).join('');
     el.onclick = e => { const b = e.target.closest('[data-l]'); if (!b) return; cook.sel = b.dataset.l; speak(LAYERS[cook.sel].name + ' ' + r.layerName.toLowerCase()); Sound.pop(); cookItems(); cookDraw(); };
   } else if (cook.tab === 'tops') {
     const counts = {}; st.tops.forEach(t => { counts[t.id] = (counts[t.id] || 0) + 1; });
@@ -366,6 +386,7 @@ function cookDraw() {
   const d = $('#dish'); if (!d) return; d.innerHTML = drawDish(cook.r, cook.st); d.classList.toggle('steam', cook.cooking);
   const st = cook.st, need = (cook.tab === 'layer' && cook.sel && !(st.layer && st.layer.cov > 0)) || (cook.tab === 'tops' && cook.sel && !st.tops.length);
   if (need) d.insertAdjacentHTML('beforeend', '<span class="hand dishhand">👆</span>');
+  updateAmt();
 }
 function push() { cook.hist.push(JSON.stringify(cook.st)); if (cook.hist.length > 40) cook.hist.shift(); }
 function undo() { if (!cook.hist.length) { Sound.nope(); return; } stopCooking(); cook.st = JSON.parse(cook.hist.pop()); Sound.swish(); cookDraw(); cookItems(); }
@@ -429,7 +450,7 @@ async function serve() {
   showOverlay(`<div class="modal"><div class="big-face">${drawCustomer(o.cust, mood)}</div>
     <div class="stars" id="stars"><span>⭐</span><span>⭐</span><span>⭐</span></div>
     ${newly.length ? `<div style="font-weight:900;font-size:20px;color:#d6476b">🎉 New recipe unlocked: ${newly.map(n => n.icon + ' ' + esc(n.name)).join(', ')}!</div>` : ''}
-    <div class="fb">${res.lines.map(l => `<div class="fr"><span class="pic">${l.pic || ''}</span><span class="mark">${{ good: '✅', meh: '🟡', bad: '❌' }[l.kind]}</span><small>${esc(l.text)}</small></div>`).join('')}</div>
+    <div class="fb">${res.lines.map(l => `<div class="fr"><span class="pic">${l.pic || ''}</span>${l.bar ? `<span class="rb">${l.bar}</span>` : ''}<span class="mark">${{ good: '✅', meh: '🟡', bad: '❌' }[l.kind]}</span><small>${esc(l.text)}</small></div>`).join('')}</div>
     <div class="mbtns"><button class="btn" id="again" aria-label="Try again"><span class="bi">🔄</span></button><button class="btn go" id="next" aria-label="Next order"><span class="bi">➡️</span></button></div></div>`);
   speak(`${['', 'One star!', 'Two stars!', 'Three stars! Perfect!'][res.stars]} ${o.cust.name} says ${{ 3: 'yum!', 2: 'thank you!', 1: 'thanks!' }[res.stars]}`);
   const spans = overlay.querySelectorAll('#stars span');

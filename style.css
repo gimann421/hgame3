@@ -176,3 +176,28 @@ input { font: inherit; color: var(--ink); }
 .sw { border-radius: 50%; display: inline-block; flex: none; }
 .sw.drop { border-radius: 50% 50% 50% 10%; }
 .modal { padding-top: 26px; }
+
+/* ---- pictures of bases/frostings and amount bars ---- */
+.pimg { display: inline-block; width: 38px; height: 38px; flex: none; } .pimg svg { width: 100%; height: 100%; display: block; }
+.it .pimg { width: 54px; height: 54px; } .it .pimg + .nm { margin-top: 2px; }
+.fr .pic .pimg { width: 38px; height: 38px; }
+.row .pimg { width: 38px; height: 38px; }
+.abar { display: flex; align-items: center; gap: 3px; min-width: 0; }
+.abar.dust { position: relative; height: 18px; width: 120px; background: #f0e2cc; border: 2px solid #e0cba8; border-radius: 10px; overflow: hidden; }
+.abar.dust .z { position: absolute; top: 0; bottom: 0; background: rgba(60, 200, 120, .5); border-left: 2px solid #2fa866; border-right: 2px solid #2fa866; }
+.abar.dust .f { position: absolute; top: 0; bottom: 0; left: 0; background: #ffcf6b; opacity: .9; } .abar.dust .f.ok { background: #3fc47a; } .abar.dust .f.over { background: #e0533d; }
+.abar .cell { width: 18px; height: 22px; border-radius: 6px; background: #f0e2cc; border: 2px solid #e0cba8; display: inline-block; flex: none; }
+.abar .cell.tgt { border: 3px dashed #2fa866; background: rgba(60, 200, 120, .2); }
+.abar .cell.on { background: #ffcf6b; border: 2px solid #e8a317; } .abar .cell.on.ok { background: #3fc47a; border: 2px solid #1f8a52; } .abar .cell.on.over { background: #e0533d; border: 2px solid #a82a1a; }
+.abar b { color: #e0533d; }
+.abar.x { font-size: 22px; }
+.ticket .tb { display: inline-block; } .ticket .abar.dust, .card .abar.dust { width: 80px; height: 14px; }
+.amt { flex: none; height: 52px; display: flex; align-items: center; justify-content: center; gap: 10px; visibility: hidden; background: #fff; border-radius: 26px; padding: 4px 16px; margin-top: 6px; box-shadow: 0 4px 0 var(--line); }
+.amt.on { visibility: visible; }
+.amt .ai svg { width: 40px; height: 40px; display: block; } .amt .am { font-size: 28px; min-width: 30px; }
+.amt .abar.dust { width: min(240px, 52vw); height: 26px; } .amt .abar .cell { width: 26px; height: 30px; }
+.dishwrap { flex-direction: column; gap: 4px; } #dish { flex: 1; min-height: 0; aspect-ratio: 1; height: auto; max-width: 100%; }
+.fr .rb { flex: 1; min-width: 0; display: flex; justify-content: center; } .fr .rb .abar.dust { width: 90px; height: 14px; } .fr .rb .abar .cell { width: 14px; height: 18px; border-radius: 4px; }
+.fr small { display: none; }
+@media (min-width: 700px) { .fr small { display: block; } }
+.row .pimg { width: 46px; height: 46px; } .it .pimg { width: 58px; height: 58px; }

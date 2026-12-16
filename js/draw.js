@@ -246,3 +246,33 @@ function drawScene() {
     <rect y="330" width="1000" height="90" fill="${D.lin('#e2aa6c', '#c98a4f')}"/><rect y="330" width="1000" height="16" fill="#f6d19c"/><rect y="344" width="1000" height="3" fill="rgba(0,0,0,.12)"/>
   </svg>`;
 }
+
+// ---------- little pictures of the base and the frosting/sauce (for orders and trays) ----------
+function baseIcon(r, c) {
+  const D = defs(), g = D.rad(lt(c, 0.32), c, 0.4, 0.3, 0.85), o = dk(c, 0.4), st = `stroke="${o}" stroke-width="2.4" stroke-linejoin="round"`;
+  let s = '';
+  const crumb = (x, y) => `<circle cx="${x}" cy="${y}" r="1.4" fill="${dk(c, 0.3)}" opacity=".4"/>`;
+  switch (r.id) {
+    case 'cookie': s = `<ellipse cx="30" cy="34" rx="22" ry="17" fill="${g}" ${st}/>${crumb(20, 30)}${crumb(34, 40)}${crumb(40, 28)}${crumb(26, 38)}<path d="M16 28 Q22 20 32 20" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".45"/>`; break;
+    case 'cupcake': s = `<path d="M12 32 L17 54 L43 54 L48 32 Z" fill="${D.lin('#ffc2d6', '#f27aa2')}" stroke="#d65a86" stroke-width="2.4" stroke-linejoin="round"/><path d="M22 34 L24 53 M30 34 V53 M38 34 L36 53" stroke="#d65a86" stroke-width="1.6" opacity=".5"/><path d="M9 33 Q6 12 30 10 Q54 12 51 33 Z" fill="${g}" ${st}/><path d="M17 24 Q20 16 28 14" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".45"/>`; break;
+    case 'pizza': s = `<circle cx="30" cy="30" r="24" fill="${g}" stroke="${o}" stroke-width="5"/><circle cx="30" cy="30" r="18" fill="none" stroke="${lt(c, 0.5)}" stroke-width="2" opacity=".7"/>${crumb(24, 26)}${crumb(36, 34)}${crumb(30, 38)}`; break;
+    case 'donut': s = `<path d="M30 6 a24 24 0 1 0 .01 0 Z M30 22 a8 8 0 1 1 -.01 0 Z" fill="${g}" ${st} fill-rule="evenodd"/><path d="M14 22 Q20 12 30 11" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".45"/>`; break;
+    case 'sandwich': s = `<path d="M12 52 L12 26 Q4 22 7 14 Q14 6 30 8 Q46 6 53 14 Q56 22 48 26 L48 52 Z" fill="${g}" stroke="${o}" stroke-width="3" stroke-linejoin="round"/><path d="M18 46 V28 Q12 24 14 18 Q20 13 30 14 Q40 13 46 18 Q48 24 42 28 V46 Z" fill="${lt(c, 0.28)}"/>${crumb(26, 30)}${crumb(36, 38)}`; break;
+    case 'cake': s = `<path d="M8 28 L8 46 Q30 58 52 46 L52 28 Z" fill="${dk(c, 0.1)}" ${st}/><ellipse cx="30" cy="28" rx="22" ry="11" fill="${g}" ${st}/><path d="M12 36 Q30 46 48 36" fill="none" stroke="${lt(c, 0.4)}" stroke-width="2" opacity=".6"/>`; break;
+    case 'pasta': s = [[18, 0], [26, 1], [34, 2], [42, 3]].map(p => `<path d="M10 ${p[0] + 6} q10 -14 20 0 t20 0" fill="none" stroke="${o}" stroke-width="8" stroke-linecap="round"/><path d="M10 ${p[0] + 6} q10 -14 20 0 t20 0" fill="none" stroke="${p[1] % 2 ? c : lt(c, 0.15)}" stroke-width="5.4" stroke-linecap="round"/>`).join('') + `<path d="M14 18 q8 -10 16 -2" fill="none" stroke="#fff" stroke-width="2" opacity=".6" stroke-linecap="round"/>`; break;
+    case 'sushi': s = `<ellipse cx="30" cy="38" rx="23" ry="14" fill="${g}" ${st}/><ellipse cx="30" cy="32" rx="19" ry="10" fill="${lt(c, 0.2)}"/><rect x="26" y="20" width="9" height="30" rx="3" fill="#2a3a30" opacity=".9" transform="rotate(8 30 36)"/>${[[18, 34], [24, 28], [38, 30], [42, 38], [32, 40]].map(p => `<ellipse cx="${p[0]}" cy="${p[1]}" rx="3" ry="1.6" fill="#fff" opacity=".7"/>`).join('')}`; break;
+    case 'pie': s = `<circle cx="30" cy="30" r="22" fill="${g}" ${st}/>${Array.from({ length: 14 }, (_, i) => { const a = i / 14 * 6.283; return `<circle cx="${(30 + Math.cos(a) * 22).toFixed(1)}" cy="${(30 + Math.sin(a) * 22).toFixed(1)}" r="4.2" fill="${g}" stroke="${o}" stroke-width="1.6"/>`; }).join('')}<circle cx="30" cy="30" r="17" fill="${lt(c, 0.2)}" opacity=".9"/>`; break;
+    default: s = `<circle cx="30" cy="30" r="22" fill="${g}" ${st}/>`;
+  }
+  return `<svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">${D.out()}${s}</svg>`;
+}
+function layerIcon(kind, c) {
+  const D = defs(), g = D.rad(lt(c, 0.4), c, 0.35, 0.3, 0.85), o = dk(c, 0.3), st = `stroke="${o}" stroke-width="2.2" stroke-linejoin="round"`;
+  let s = '';
+  if (kind === 'Frosting') s = `<ellipse cx="30" cy="48" rx="19" ry="8" fill="${g}" ${st}/><ellipse cx="30" cy="36" rx="15" ry="7.5" fill="${g}" ${st}/><ellipse cx="30" cy="25" rx="10.5" ry="6.5" fill="${g}" ${st}/><path d="M24 22 Q30 2 36 22 Z" fill="${g}" ${st}/><path d="M16 46 Q24 50 34 50 M20 34 Q26 38 34 37" fill="none" stroke="#fff" stroke-width="2" opacity=".5" stroke-linecap="round"/>`;
+  else if (kind === 'Glaze') s = `<path d="M6 32 Q8 10 30 10 Q52 10 54 32 L54 34 Q50 28 47 38 Q45 46 41 37 Q38 30 34 42 Q31 50 27 38 Q24 30 20 40 Q16 46 13 36 Q10 30 6 34 Z" fill="${g}" ${st}/><path d="M16 22 Q20 14 30 13" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".55"/>`;
+  else if (kind === 'Sauce') s = `<path d="M52 6 L30 34" stroke="#8d9aa5" stroke-width="5" stroke-linecap="round"/><circle cx="22" cy="40" r="15" fill="${D.lin('#e8eef3', '#aab7c2')}" stroke="#7d8b97" stroke-width="2.4"/><circle cx="22" cy="40" r="11" fill="${g}" ${st}/><path d="M14 36 Q16 31 22 30" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".6"/>`;
+  else if (kind === 'Spread') s = `<path d="M10 52 L46 14" stroke="#a9b4be" stroke-width="9" stroke-linecap="round"/><path d="M44 16 L54 6" stroke="#8d5a33" stroke-width="9" stroke-linecap="round"/><ellipse cx="18" cy="42" rx="12" ry="7" fill="${g}" ${st}/>`;
+  else s = `<path d="M52 6 L32 30" stroke="#b08a60" stroke-width="5" stroke-linecap="round"/><ellipse cx="22" cy="40" rx="15" ry="12" fill="${D.lin('#f1f4f7', '#b8c4ce')}" stroke="#7d8b97" stroke-width="2.4" transform="rotate(-35 22 40)"/><ellipse cx="22" cy="40" rx="11" ry="8.5" fill="${g}" ${st} transform="rotate(-35 22 40)"/>`;
+  return `<svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">${D.out()}${s}</svg>`;
+}
