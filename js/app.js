@@ -11,7 +11,7 @@ function loadSave() {
   if (!s || typeof s !== 'object') s = {};
   const b = Object.assign({}, DEFAULT_BAKER, s.baker && typeof s.baker === 'object' ? s.baker : {});
   b.name = String(b.name || 'Baker').slice(0, 14);
-  return { baker: b, made: !!s.made, stars: s.stars && typeof s.stars === 'object' ? s.stars : {}, orders: Array.isArray(s.orders) ? s.orders.filter(o => o && o.recipe && RECIPES.some(r => r.id === o.recipe) && o.spec && o.cust) : [], music: s.music !== false };
+  return { baker: b, made: !!s.made, stars: s.stars && typeof s.stars === 'object' ? s.stars : {}, orders: Array.isArray(s.orders) ? s.orders.filter(o => o && o.recipe && RECIPES.some(r => r.id === o.recipe) && o.spec && o.cust) : [], music: s.music !== false, voice: s.voice !== false };
 }
 function persist() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} }
 const totalStars = () => RECIPES.reduce((n, r) => n + (+save.stars[r.id] || 0), 0);
@@ -62,6 +62,31 @@ async function savePhoto(recipe, st, title, stars) {
   const data = await makePhoto(recipe, st, title, stars);
   if (data) await Photos.add({ data, title, stars: stars || 0, t: Date.now() });
   return !!data;
+}
+
+// ---------- voice (she can't read yet, so the game talks) ----------
+function speak(text) {
+  if (!save.voice || !text || !('speechSynthesis' in window)) return;
+  try {
+    const ss = window.speechSynthesis; ss.cancel();
+    const u = new SpeechSynthesisUtterance(text); u.rate = 0.88; u.pitch = 1.15; u.lang = 'en-US';
+    const v = (ss.getVoices() || []).find(x => /en[-_]US/i.test(x.lang) && /samantha|ava|allison|female|zira|google us/i.test(x.name)) || (ss.getVoices() || []).find(x => /^en/i.test(x.lang));
+    if (v) u.voice = v;
+    ss.speak(u);
+  } catch (e) {}
+}
+const PLURAL = { strawberry: 'strawberries', cherry: 'cherries', tomato: 'tomatoes', 'star candy': 'star candies', 'cheese slice': 'cheese slices', 'choc chips': 'choc chips' };
+const plural = (nm, n) => n === 1 ? nm : (PLURAL[nm] || nm + 's');
+function orderSpeech(o, r) {
+  const sp = o.spec, b = r.bases.find(x => x.id === sp.base);
+  const parts = [];
+  if (sp.layer) parts.push(`${LAYERS[sp.layer].name} ${r.layerName.toLowerCase()}`);
+  Object.keys(sp.tops).forEach(id => { const n = sp.tops[id], nm = TOPPING_NAMES[id].toLowerCase(); parts.push(DUST.has(id) ? `${DUST_WORD[n] === 'lots' ? 'lots of' : DUST_WORD[n]} ${nm}` : `${n} ${plural(nm, n)}`); });
+  let t = `${o.cust.name} wants a ${b.name} ${r.name}`;
+  if (parts.length) t += ' with ' + parts.slice(0, -1).join(', ') + (parts.length > 1 ? ' and ' : '') + parts[parts.length - 1];
+  t += '.';
+  if (sp.cook) t += ` ${r.cook.label === 'Oven' ? 'Bake' : r.cook.label === 'Pot' ? 'Cook' : 'Toast'} it until golden!`;
+  return t;
 }
 
 // ---------- small helpers ----------
@@ -116,32 +141,34 @@ function scatter(r, spec, seed) {
 }
 const perfectState = (r, spec, seed) => ({ base: spec.base, layer: spec.layer ? { id: spec.layer, cov: 1 } : null, tops: scatter(r, spec, seed || 5), heat: spec.cook ? 0.6 : 0 });
 
+const swatch = (c, drop) => `<i class="sw ${drop ? 'drop' : ''}" style="background:radial-gradient(circle at 35% 30%, ${lt(c, 0.45)}, ${c})"></i>`;
+const dotsFor = n => '<span class="lvl">' + '●'.repeat(n) + '</span>';
 function ticketRows(r, spec) {
   const b = r.bases.find(x => x.id === spec.base);
-  let h = `<div class="row"><i class="sw" style="background:${b.color}"></i>${esc(b.name)}</div>`;
-  if (spec.layer) h += `<div class="row"><i class="sw" style="background:${LAYERS[spec.layer].color}"></i>${esc(LAYERS[spec.layer].name)} ${esc((r.layerName || '').toLowerCase())}</div>`;
-  Object.keys(spec.tops).forEach(id => { const n = spec.tops[id]; h += `<div class="row">${topIcon(id)}<span>${esc(TOPPING_NAMES[id])}</span><span class="cnt">${DUST.has(id) ? DUST_WORD[n] : '×' + n}</span></div>`; });
-  if (spec.cook) h += `<div class="row">🔥 ${r.cook.label === 'Oven' ? 'Bake' : r.cook.label === 'Pot' ? 'Cook' : 'Toast'} until golden</div>`;
+  let h = `<div class="row" title="${esc(b.name)}">${swatch(b.color)}<span class="rl">${r.icon}</span></div>`;
+  if (spec.layer) h += `<div class="row" title="${esc(LAYERS[spec.layer].name)}">${swatch(LAYERS[spec.layer].color, true)}<span class="rl">${{ Frosting: '🧁', Glaze: '🍩', Sauce: '🍅', Spread: '🧈', Filling: '🥧' }[r.layerName] || '🎨'}</span></div>`;
+  Object.keys(spec.tops).forEach(id => { const n = spec.tops[id]; h += `<div class="row" title="${esc(TOPPING_NAMES[id])}">${topIcon(id)}${DUST.has(id) ? dotsFor(n) : `<span class="num">${n}</span>`}</div>`; });
+  if (spec.cook) h += `<div class="row">🔥<span class="rl">➜</span>😋</div>`;
   return h;
 }
 
 // ---------- scoring ----------
 function scoreDish(r, spec, st) {
   const lines = [], parts = [];
-  const add = (w, s, kind, text) => { parts.push([w, s]); lines.push({ kind, text }); };
+  const add = (w, s, kind, text, pic) => { parts.push([w, s]); lines.push({ kind, text, pic }); };
   const kindOf = s => s >= 0.85 ? 'good' : s >= 0.4 ? 'meh' : 'bad';
-  const want = r.bases.find(b => b.id === spec.base), got = r.bases.find(b => b.id === st.base);
-  if (!got) add(0.2, 0, 'bad', `You forgot the ${want.name.toLowerCase()}!`);
-  else if (got.id === want.id) add(0.2, 1, 'good', `${want.name}, just right!`);
-  else add(0.2, 0.2, 'meh', `It wanted ${want.name.toLowerCase()}, you used ${got.name.toLowerCase()}.`);
-  const lw = spec.layer && LAYERS[spec.layer], lname = (r.layerName || 'layer').toLowerCase();
+  const want = r.bases.find(b => b.id === spec.base), bp = swatch(want.color), got = r.bases.find(b => b.id === st.base);
+  if (!got) add(0.2, 0, 'bad', `You forgot the ${want.name.toLowerCase()}!`, bp);
+  else if (got.id === want.id) add(0.2, 1, 'good', `${want.name}, just right!`, bp);
+  else add(0.2, 0.2, 'meh', `It wanted ${want.name.toLowerCase()}, you used ${got.name.toLowerCase()}.`, bp);
+  const lw = spec.layer && LAYERS[spec.layer], lp = spec.layer ? swatch(LAYERS[spec.layer].color, true) : '', lname = (r.layerName || 'layer').toLowerCase();
   const gl = st.layer && st.layer.cov > 0.1 ? st.layer : null;
   if (spec.layer) {
-    if (!gl) add(0.2, 0, 'bad', `You forgot the ${lw.name.toLowerCase()} ${lname}!`);
-    else if (gl.id !== spec.layer) add(0.2, 0.25, 'meh', `It wanted ${lw.name.toLowerCase()} ${lname}, not ${LAYERS[gl.id].name.toLowerCase()}.`);
-    else if (gl.cov < 0.7) add(0.2, 0.65, 'meh', `Right ${lname}, but spread a bit more.`);
-    else add(0.2, 1, 'good', `Lovely ${lw.name.toLowerCase()} ${lname}!`);
-  } else if (gl) add(0.2, 0.5, 'meh', `It didn't need any ${lname}.`);
+    if (!gl) add(0.2, 0, 'bad', `You forgot the ${lw.name.toLowerCase()} ${lname}!`, lp);
+    else if (gl.id !== spec.layer) add(0.2, 0.25, 'meh', `It wanted ${lw.name.toLowerCase()} ${lname}, not ${LAYERS[gl.id].name.toLowerCase()}.`, lp);
+    else if (gl.cov < 0.7) add(0.2, 0.65, 'meh', `Right ${lname}, but spread a bit more.`, lp);
+    else add(0.2, 1, 'good', `Lovely ${lw.name.toLowerCase()} ${lname}!`, lp);
+  } else if (gl) add(0.2, 0.5, 'meh', `It didn't need any ${lname}.`, swatch(LAYERS[gl.id].color, true));
   const counts = {}; (st.tops || []).forEach(t => { counts[t.id] = (counts[t.id] || 0) + 1; });
   const ids = Object.keys(spec.tops), extras = Object.keys(counts).filter(id => !spec.tops[id]);
   let topSum = 0;
@@ -155,10 +182,10 @@ function scoreDish(r, spec, st) {
       s = n === 0 ? 0 : Math.max(0.2, 1 - 0.3 * Math.abs(n - t));
       txt = n === 0 ? `You forgot the ${nm}!` : n === t ? `${t} ${nm}: exactly right!` : `${nm[0].toUpperCase() + nm.slice(1)}: wanted ${t}, you put ${n}.`;
     }
-    topSum += s; lines.push({ kind: kindOf(s), text: txt });
+    topSum += s; lines.push({ kind: kindOf(s), text: txt, pic: topIcon(id) });
   });
   let tops = ids.length ? topSum / ids.length : 1;
-  if (extras.length) { tops *= Math.max(0.5, 1 - 0.12 * extras.length); lines.push({ kind: 'meh', text: `Extra ${extras.map(e => TOPPING_NAMES[e].toLowerCase()).join(', ')} wasn't ordered.` }); }
+  if (extras.length) { tops *= Math.max(0.5, 1 - 0.12 * extras.length); lines.push({ kind: 'meh', text: `Extra ${extras.map(e => TOPPING_NAMES[e].toLowerCase()).join(', ')} wasn't ordered.`, pic: topIcon(extras[0]) }); }
   parts.push([0.4, tops]);
   const h = st.heat || 0, verb = r.cook ? (r.cook.label === 'Oven' ? 'baked' : r.cook.label === 'Pot' ? 'cooked' : 'toasted') : 'cooked';
   if (spec.cook) {
@@ -169,8 +196,8 @@ function scoreDish(r, spec, st) {
     else if (h <= 0.78) { s = 1; txt = `Golden and perfect!`; }
     else if (h <= 0.9) { s = 0.6; txt = `A bit too crispy!`; }
     else { s = 0.2; txt = `Oh no, it's burnt!`; }
-    add(0.2, s, kindOf(s), txt);
-  } else if (h > 0.3) add(0.2, 0.5, 'meh', `It wasn't supposed to be ${verb}.`);
+    add(0.2, s, kindOf(s), txt, '🔥');
+  } else if (h > 0.3) add(0.2, 0.5, 'meh', `It wasn't supposed to be ${verb}.`, '🔥');
   const wsum = parts.reduce((a, p) => a + p[0], 0), pct = parts.reduce((a, p) => a + p[0] * p[1], 0) / wsum;
   return { pct, stars: pct >= 0.85 ? 3 : pct >= 0.6 ? 2 : 1, lines };
 }
@@ -186,9 +213,18 @@ function go(name, arg) {
 }
 
 // ----- baker creator -----
+const SKIN_NAMES = ['light skin', 'peach skin', 'tan skin', 'brown skin', 'dark brown skin', 'deep brown skin'];
+const HAIR_COL_NAMES = ['black', 'dark brown', 'brown', 'auburn', 'orange', 'red', 'blonde', 'silver', 'pink', 'blue', 'purple', 'green'];
+const PAL_NAMES = ['white', 'pink', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple', 'lilac', 'brown', 'gray', 'red'];
+const EYE_NAMES = ['brown eyes', 'blue eyes', 'green eyes', 'hazel eyes'];
+function speakPick(tab, k) {
+  const L = { skin: SKIN_NAMES, hairColor: HAIR_COL_NAMES, hatColor: PAL_NAMES, apron: PAL_NAMES, shirt: PAL_NAMES, eyes: EYE_NAMES };
+  if (L[tab]) return speak(L[tab][+k] + (tab === 'apron' ? ' apron' : tab === 'shirt' ? ' shirt' : tab === 'hatColor' ? ' hat' : ''));
+  const list = tab === 'hair' ? HAIR_STYLES : tab === 'hat' ? HATS : EXTRAS; const f = list.find(x => x.id === k); if (f) speak(f.name);
+}
 const CR_TABS = [
-  { id: 'skin', n: 'Skin' }, { id: 'hair', n: 'Hair' }, { id: 'hairColor', n: 'Hair Color' }, { id: 'hat', n: 'Hat' }, { id: 'hatColor', n: 'Hat Color' },
-  { id: 'apron', n: 'Apron' }, { id: 'shirt', n: 'Shirt' }, { id: 'eyes', n: 'Eyes' }, { id: 'extra', n: 'Extras' }
+  { id: 'skin', n: 'Skin', i: '🧒' }, { id: 'hair', n: 'Hair', i: '💇' }, { id: 'hairColor', n: 'Hair Color', i: '🎨' }, { id: 'hat', n: 'Hat', i: '👨‍🍳' }, { id: 'hatColor', n: 'Hat Color', i: '🖌️' },
+  { id: 'apron', n: 'Apron', i: '🥼' }, { id: 'shirt', n: 'Shirt', i: '👕' }, { id: 'eyes', n: 'Eyes', i: '👀' }, { id: 'extra', n: 'Extras', i: '✨' }
 ];
 function showCreator(opts) {
   const first = !!(opts && opts.first); let tab = 'skin';
@@ -199,7 +235,7 @@ function showCreator(opts) {
     <div class="panel"><div class="scroll"><nav class="tabs" id="tabs"></nav></div><div class="scroll items" id="items"></div>
       <div class="bottomrow"><button class="btn go" id="done">Let's bake! 🧁</button></div></div></div>`;
   const draw = () => { $('#prev').innerHTML = drawBaker(save.baker); };
-  const tabs = () => { $('#tabs').innerHTML = CR_TABS.map(t => `<button class="tab ${t.id === tab ? 'on' : ''}" data-t="${t.id}">${t.n}</button>`).join(''); };
+  const tabs = () => { $('#tabs').innerHTML = CR_TABS.map(t => `<button class="tab ${t.id === tab ? 'on' : ''}" data-t="${t.id}"><span class="ti">${t.i}</span><span class="tt">${t.n}</span></button>`).join(''); };
   const items = () => {
     const b = save.baker; let list = [];
     const sw = (arr, key, nameFn) => arr.map((c, i) => ({ k: i, on: b[key] === i, h: `<i class="sw" style="background:${c}"></i>${nameFn ? nameFn(i) : ''}` }));
@@ -217,10 +253,10 @@ function showCreator(opts) {
   $('#nm').value = save.baker.name;
   $('#nm').addEventListener('input', e => { save.baker.name = e.target.value.slice(0, 14); persist(); });
   $('#nm').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
-  $('#tabs').addEventListener('click', e => { const t = e.target.closest('.tab'); if (!t) return; tab = t.dataset.t; Sound.swish(); tabs(); items(); });
+  $('#tabs').addEventListener('click', e => { const t = e.target.closest('.tab'); if (!t) return; tab = t.dataset.t; Sound.swish(); speak((CR_TABS.find(x => x.id === tab) || {}).n); tabs(); items(); });
   $('#items').addEventListener('click', e => {
     const it = e.target.closest('.it'); if (!it) return; const k = it.dataset.k;
-    save.baker[tab] = ['hair', 'hat', 'extra'].includes(tab) ? k : +k; persist(); Sound.pop(); sparkle(e.clientX, e.clientY, 3); draw(); items();
+    save.baker[tab] = ['hair', 'hat', 'extra'].includes(tab) ? k : +k; persist(); speakPick(tab, k); Sound.pop(); sparkle(e.clientX, e.clientY, 3); draw(); items();
   });
   $('#dice').onclick = () => {
     const b = save.baker; b.skin = Math.floor(Math.random() * SKINS.length); b.hair = pick(HAIR_STYLES).id; b.hairColor = Math.floor(Math.random() * HAIR_COLORS.length);
@@ -239,21 +275,22 @@ function showHub() {
   const nextR = RECIPES.find(r => !unlocked(r)), ts = totalStars();
   app.innerHTML = `<div class="screen hub">
     <div class="scene">${drawScene()}<div class="sign">${bakeryName()}</div><div class="starcount">⭐ ${ts}</div>
-      ${nextR ? `<div class="next">${nextR.unlock - ts} more ⭐ to unlock ${nextR.name}! ${nextR.icon}</div>` : '<div class="next">You unlocked everything! 🎉</div>'}
+      ${nextR ? `<div class="next"><span class="nx">${nextR.icon}🔒</span><span class="nbar"><i style="width:${Math.round(100 * (ts - (RECIPES.filter(x => x.unlock <= ts).pop().unlock)) / (nextR.unlock - RECIPES.filter(x => x.unlock <= ts).pop().unlock))}%"></i></span><span class="nstars">⭐ ${nextR.unlock - ts}</span></div>` : '<div class="next">🎉🏆🎉</div>'}
       <div class="bakerbox">${drawBaker(save.baker)}</div></div>
     <div class="scroll orders" id="orders">${save.orders.map((o, i) => orderCard(o, i)).join('')}</div>
-    <div class="hubbar"><button class="btn pink" id="free">🎨 Free Bake</button><button class="btn" id="gal">🖼️ Gallery</button><button class="btn" id="edit">✏️ My Baker</button><button class="btn round" id="snd" aria-label="Music">${save.music ? '🎵' : '🔇'}</button></div></div>`;
+    <div class="hubbar"><button class="btn pink" id="free"><span class="bi">🎨</span> Free Bake</button><button class="btn" id="gal"><span class="bi">🖼️</span> Gallery</button><button class="btn" id="edit"><span class="bi">🧑‍🍳</span> My Baker</button><button class="btn round" id="snd" aria-label="Music">${save.music ? '🎵' : '🔇'}</button><button class="btn round" id="vox" aria-label="Voice">${save.voice ? '🔊' : '🔈'}</button></div></div>`;
   $('#orders').addEventListener('click', e => { const c = e.target.closest('[data-o]'); if (c) { Sound.pop(); go('cook', { order: save.orders[+c.dataset.o] }); } });
   $('#free').onclick = () => { Sound.pop(); freePicker(); };
   $('#gal').onclick = () => { Sound.pop(); go('gallery'); };
   $('#edit').onclick = () => { Sound.pop(); go('creator'); };
+  $('#vox').onclick = e => { save.voice = !save.voice; persist(); e.currentTarget.textContent = save.voice ? '🔊' : '🔈'; if (save.voice) speak('Hello!'); else if ('speechSynthesis' in window) speechSynthesis.cancel(); };
   $('#snd').onclick = e => { save.music = !save.music; persist(); Sound.music(save.music); e.currentTarget.textContent = save.music ? '🎵' : '🔇'; };
 }
 function orderCard(o, i) {
   const r = recipeById(o.recipe);
-  return `<div class="card" data-o="${i}"><div class="head"><div class="face">${drawCustomer(o.cust, 'wait')}</div><div>${esc(o.cust.name)}<div style="font-size:14px;opacity:.7">wants ${r.icon} ${esc(r.name)}</div></div></div>
+  return `<div class="card" data-o="${i}"><div class="head"><div class="face">${drawCustomer(o.cust, 'wait')}</div><div class="cn">${esc(o.cust.name)}<div class="big">${r.icon}</div></div></div>
     <div class="body"><div class="mini">${drawDish(r, perfectState(r, o.spec, 5))}</div><div class="rows">${ticketRows(r, o.spec)}</div></div>
-    <button class="btn go make">Make it!</button></div>`;
+    <button class="btn go make"><span class="bi">👩‍🍳</span> Make it!</button>${i === 0 && totalStars() === 0 ? '<span class="hand">👆</span>' : ''}</div>`;
 }
 function freePicker() {
   showOverlay(`<div class="modal"><h2>Free Bake 🎨</h2><div>Make anything you like!</div><div class="pick">${RECIPES.map(r => {
@@ -271,44 +308,49 @@ function showCook(opts) {
   cook = { free, r, order: opts.order || null, spec: free ? null : opts.order.spec, st: emptyState(), tab: 'base', sel: null, hist: [], cooking: false, clearArm: 0, press: null };
   const who = free ? 'Free bake' : esc(opts.order.cust.name);
   app.innerHTML = `<div class="screen cook">
-    <div class="bar"><button class="btn round" id="back" aria-label="Back">⬅️</button><div class="title">${r.icon} ${esc(r.name)}${free ? ' (free bake)' : ' for ' + who}</div>
-      <button class="btn round" id="undo" aria-label="Undo">↩️</button><button class="btn round" id="clear" aria-label="Start over">🗑️</button>${free ? '<button class="btn round" id="photo" aria-label="Take a photo">📸</button>' : ''}<button class="btn go" id="serve">${free ? 'Done ✓' : 'Serve ✓'}</button></div>
-    <div class="work">${free ? '' : `<aside class="ticket"><div class="t">${esc(poss(opts.order.cust.name))} order</div><div class="mini">${drawDish(r, perfectState(r, cook.spec, 5))}</div><div class="rows">${ticketRows(r, cook.spec)}</div></aside>`}
+    <div class="bar"><button class="btn round" id="back" aria-label="Back">⬅️</button><div class="title"><span class="bi">${r.icon}</span> ${free ? '🎨' : esc(who)}</div>
+      <button class="btn round" id="undo" aria-label="Undo">↩️</button><button class="btn round" id="clear" aria-label="Start over">🗑️</button>${free ? '<button class="btn round" id="photo" aria-label="Take a photo">📸</button>' : ''}<button class="btn round" id="vox" aria-label="Voice">${save.voice ? '🔊' : '🔈'}</button><button class="btn go" id="serve"><span class="bi">✅</span> ${free ? 'Done' : 'Serve'}</button></div>
+    <div class="work">${free ? '' : `<aside class="ticket" id="ticket" role="button" aria-label="Hear the order"><div class="t"><span class="face">${drawCustomer(opts.order.cust, 'wait')}</span><span class="spk">🔊</span></div><div class="mini">${drawDish(r, perfectState(r, cook.spec, 5))}</div><div class="rows">${ticketRows(r, cook.spec)}</div></aside>`}
       <div class="dishwrap"><div id="dish"></div></div></div>
     <div class="panel"><div class="scroll"><nav class="tabs" id="tabs"></nav></div><div class="scroll items" id="items"></div></div></div>`;
   cookTabs(); cookItems(); cookDraw();
-  $('#back').onclick = () => { if (cook.st.base || cook.st.tops.length || cook.st.layer) { if (!cook.backArm) { cook.backArm = 1; toast('Tap ⬅️ again to leave this dish'); setTimeout(() => { if (cook) cook.backArm = 0; }, 2500); return; } } go('hub'); };
+  $('#vox').onclick = e => { save.voice = !save.voice; persist(); e.currentTarget.textContent = save.voice ? '🔊' : '🔈'; if (save.voice) speak(free ? 'Free bake' : orderSpeech(cook.order, r)); else if ('speechSynthesis' in window) speechSynthesis.cancel(); };
+  if (!free) { $('#ticket').onclick = () => speak(orderSpeech(cook.order, r)); speak(orderSpeech(cook.order, r)); } else speak('Make anything you like!');
+  $('#back').onclick = () => { if (cook.st.base || cook.st.tops.length || cook.st.layer) { if (!cook.backArm) { cook.backArm = 1; armBtn('#back', 'Tap again to leave'); setTimeout(() => { if (cook) cook.backArm = 0; }, 2500); return; } } go('hub'); };
   $('#undo').onclick = undo;
-  $('#clear').onclick = () => { if (!cook.clearArm) { cook.clearArm = 1; toast('Tap 🗑️ again to start over'); setTimeout(() => { if (cook) cook.clearArm = 0; }, 2500); return; } cook.clearArm = 0; stopCooking(); push(); cook.st = emptyState(); Sound.swish(); cookDraw(); cookItems(); };
+  $('#clear').onclick = () => { if (!cook.clearArm) { cook.clearArm = 1; armBtn('#clear', 'Tap again to start over'); setTimeout(() => { if (cook) cook.clearArm = 0; }, 2500); return; } cook.clearArm = 0; stopCooking(); push(); cook.st = emptyState(); Sound.swish(); cookDraw(); cookItems(); };
   $('#serve').onclick = serve;
   if (free) $('#photo').onclick = async () => { Sound.pop(); const f = document.createElement('div'); f.id = 'flash'; f.className = 'go'; document.body.appendChild(f); setTimeout(() => f.remove(), 400); await savePhoto(cook.r, cook.st, cook.r.name, 0); toast('Saved to your gallery! 🖼️'); };
   const d = $('#dish');
   d.addEventListener('pointerdown', dishDown); d.addEventListener('pointermove', dishMove);
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => d.addEventListener(ev, () => { cook.press = null; }));
 }
+function armBtn(sel, msg) { const b = $(sel); if (b) { b.classList.add('armed'); setTimeout(() => b.classList.remove('armed'), 2500); } toast(msg); speak(msg); }
+function nudge(msg) { const it = $('#items'); if (it) { it.classList.remove('pulse'); void it.offsetWidth; it.classList.add('pulse'); } speak(msg); }
 function cookTabs() {
-  const r = cook.r, t = [{ id: 'base', n: '🥣 Base' }];
-  if (r.layers) t.push({ id: 'layer', n: '🎨 ' + r.layerName });
-  t.push({ id: 'tops', n: '🍴 Toppings' });
-  if (r.cook) t.push({ id: 'cook', n: '🔥 ' + r.cook.label });
-  $('#tabs').innerHTML = t.map(x => `<button class="tab ${cook.tab === x.id ? 'on' : ''}" data-t="${x.id}">${x.n}</button>`).join('');
-  $('#tabs').onclick = e => { const b = e.target.closest('.tab'); if (!b) return; if (cook.tab === 'cook' && b.dataset.t !== 'cook') stopCooking(); cook.tab = b.dataset.t; cook.sel = null; Sound.swish(); cookTabs(); cookItems(); };
+  const r = cook.r, t = [{ id: 'base', i: '🥣', n: 'Base' }];
+  if (r.layers) t.push({ id: 'layer', i: { Frosting: '🧁', Glaze: '🍩', Sauce: '🍅', Spread: '🧈', Filling: '🥧' }[r.layerName] || '🎨', n: r.layerName });
+  t.push({ id: 'tops', i: '🍓', n: 'Toppings' });
+  if (r.cook) t.push({ id: 'cook', i: r.cook.label === 'Pot' ? '🍲' : r.cook.label === 'Toaster' ? '🍞' : '🔥', n: r.cook.label });
+  cook.tabList = t;
+  $('#tabs').innerHTML = t.map(x => `<button class="tab ${cook.tab === x.id ? 'on' : ''}" data-t="${x.id}"><span class="ti">${x.i}</span><span class="tt">${x.n}</span></button>`).join('');
+  $('#tabs').onclick = e => { const b = e.target.closest('.tab'); if (!b) return; if (cook.tab === 'cook' && b.dataset.t !== 'cook') stopCooking(); cook.tab = b.dataset.t; cook.sel = null; Sound.swish(); speak(cook.tabList.find(x => x.id === cook.tab).n); cookTabs(); cookItems(); cookDraw(); };
 }
 function cookItems() {
   const r = cook.r, el = $('#items'), st = cook.st;
   if (cook.tab === 'base') {
-    el.innerHTML = r.bases.map(b => `<button class="it ${st.base === b.id ? 'on' : ''}" data-b="${b.id}"><i class="sw" style="background:${b.color}"></i>${esc(b.name)}</button>`).join('');
-    el.onclick = e => { const b = e.target.closest('[data-b]'); if (!b) return; push(); st.base = b.dataset.b; Sound.pop(); sparkle(e.clientX, e.clientY, 3); cookDraw(); cookItems(); };
+    el.innerHTML = r.bases.map(b => `<button class="it ${st.base === b.id ? 'on' : ''}" data-b="${b.id}">${swatch(b.color)}<span class="nm">${esc(b.name)}</span>${!st.base && b === r.bases[0] ? '<span class="hand">👆</span>' : ''}</button>`).join('');
+    el.onclick = e => { const b = e.target.closest('[data-b]'); if (!b) return; push(); st.base = b.dataset.b; speak(r.bases.find(x => x.id === st.base).name); Sound.pop(); sparkle(e.clientX, e.clientY, 3); cookDraw(); cookItems(); };
   } else if (cook.tab === 'layer') {
-    el.innerHTML = r.layers.map(id => `<button class="it ${cook.sel === id ? 'on' : ''}" data-l="${id}"><i class="sw" style="background:${LAYERS[id].color}"></i>${esc(LAYERS[id].name)}</button>`).join('') + `<div class="hint">Pick one, then tap or drag on the dish to spread it!</div>`;
-    el.onclick = e => { const b = e.target.closest('[data-l]'); if (!b) return; cook.sel = b.dataset.l; Sound.pop(); cookItems(); };
+    el.innerHTML = r.layers.map(id => `<button class="it ${cook.sel === id ? 'on' : ''}" data-l="${id}">${swatch(LAYERS[id].color, true)}<span class="nm">${esc(LAYERS[id].name)}</span>${!cook.sel && id === r.layers[0] ? '<span class="hand">👆</span>' : ''}</button>`).join('');
+    el.onclick = e => { const b = e.target.closest('[data-l]'); if (!b) return; cook.sel = b.dataset.l; speak(LAYERS[cook.sel].name + ' ' + r.layerName.toLowerCase()); Sound.pop(); cookItems(); cookDraw(); };
   } else if (cook.tab === 'tops') {
     const counts = {}; st.tops.forEach(t => { counts[t.id] = (counts[t.id] || 0) + 1; });
-    el.innerHTML = r.tops.map(id => `<button class="it ${cook.sel === id ? 'on' : ''}" data-i="${id}">${counts[id] ? `<span class="badge">${counts[id]}</span>` : ''}${topIcon(id)}${esc(TOPPING_NAMES[id])}</button>`).join('') + `<div class="hint">Pick one, then tap the dish. Drag to sprinkle!</div>`;
-    el.onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; cook.sel = b.dataset.i; Sound.pop(); cookItems(); };
+    el.innerHTML = r.tops.map(id => `<button class="it ${cook.sel === id ? 'on' : ''}" data-i="${id}">${counts[id] ? `<span class="badge">${counts[id]}</span>` : ''}${topIcon(id)}<span class="nm">${esc(TOPPING_NAMES[id])}</span>${!cook.sel && id === r.tops[0] ? '<span class="hand">👆</span>' : ''}</button>`).join('');
+    el.onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; cook.sel = b.dataset.i; speak(TOPPING_NAMES[cook.sel]); Sound.pop(); cookItems(); cookDraw(); };
   } else if (cook.tab === 'cook') {
-    el.innerHTML = `<div class="heat"><button class="btn ${cook.cooking ? 'pink' : 'go'} cookbtn" id="cookbtn">${cook.cooking ? '✋ Take it out!' : '🔥 ' + (st.heat > 0.02 ? 'Keep going' : 'Start')}</button></div>
-      <div class="heat"><div class="meter"><div class="zone"></div><div class="fill" id="hfill"></div></div><div id="hnote" style="text-align:center"></div></div>`;
+    el.innerHTML = `<div class="heat"><button class="btn ${cook.cooking ? 'pink' : 'go'} cookbtn" id="cookbtn">${cook.cooking ? '<span class="bi">✋</span>' : '<span class="bi">▶️</span>🔥'}</button>${!cook.cooking && st.heat < 0.05 ? '<span class="hand">👆</span>' : ''}</div>
+      <div class="heat"><div class="meter"><div class="zone"></div><div class="fill" id="hfill"></div></div><div id="hnote" class="hface"></div></div>`;
     el.onclick = e => { if (e.target.closest('#cookbtn')) { cook.cooking ? stopCooking(true) : startCooking(); } };
     heatUI();
   }
@@ -316,9 +358,15 @@ function cookItems() {
 function heatUI() {
   const f = $('#hfill'); if (!f) return; const h = cook.st.heat;
   f.style.width = Math.min(100, h * 100) + '%'; f.style.background = h < 0.45 ? '#ffcf6b' : h <= 0.78 ? '#5cc97f' : '#e0533d';
-  $('#hnote').textContent = h < 0.05 ? 'Press start. Take it out in the green!' : h < 0.3 ? 'Still raw…' : h < 0.45 ? 'Getting there…' : h <= 0.78 ? 'Golden! 😋' : h <= 0.9 ? 'Getting crispy…' : 'Burnt! 😬';
+  $('#hnote').textContent = h < 0.05 ? '🥣' : h < 0.3 ? '😐' : h < 0.45 ? '🙂' : h <= 0.78 ? '😋' : h <= 0.9 ? '😬' : '🔥';
+  const cb = $('#cookbtn'); if (cb) cb.classList.toggle('pulse', cook.cooking && h >= 0.45 && h <= 0.78);
+  if (cook.cooking && h >= 0.45 && h <= 0.78 && !cook.zoneSaid) { cook.zoneSaid = 1; speak('Now! Take it out!'); }
 }
-function cookDraw() { const d = $('#dish'); if (!d) return; d.innerHTML = drawDish(cook.r, cook.st); d.classList.toggle('steam', cook.cooking); }
+function cookDraw() {
+  const d = $('#dish'); if (!d) return; d.innerHTML = drawDish(cook.r, cook.st); d.classList.toggle('steam', cook.cooking);
+  const st = cook.st, need = (cook.tab === 'layer' && cook.sel && !(st.layer && st.layer.cov > 0)) || (cook.tab === 'tops' && cook.sel && !st.tops.length);
+  if (need) d.insertAdjacentHTML('beforeend', '<span class="hand dishhand">👆</span>');
+}
 function push() { cook.hist.push(JSON.stringify(cook.st)); if (cook.hist.length > 40) cook.hist.shift(); }
 function undo() { if (!cook.hist.length) { Sound.nope(); return; } stopCooking(); cook.st = JSON.parse(cook.hist.pop()); Sound.swish(); cookDraw(); cookItems(); }
 function dishPoint(e) {
@@ -327,8 +375,8 @@ function dishPoint(e) {
 }
 function dishDown(e) {
   e.preventDefault(); const p = dishPoint(e); if (!p) return;
-  if (cook.tab !== 'layer' && cook.tab !== 'tops') { if (cook.tab === 'base') toast('Pick a base below 👇'); return; }
-  if (!cook.sel) { toast(cook.tab === 'layer' ? 'Pick a color below first 👇' : 'Pick a topping below first 👇'); return; }
+  if (cook.tab !== 'layer' && cook.tab !== 'tops') { if (cook.tab === 'base') nudge('Pick a base'); return; }
+  if (!cook.sel) { nudge(cook.tab === 'layer' ? 'Pick one first' : 'Pick a topping first'); return; }
   push(); cook.press = { x: p.x, y: p.y, cx: e.clientX, cy: e.clientY, tap: true }; applyAt(p, e, true);
 }
 function dishMove(e) {
@@ -343,22 +391,23 @@ function applyAt(p, e, tap) {
     const cur = st.layer && st.layer.id === cook.sel ? st.layer.cov : (st.layer ? st.layer.cov : 0);
     st.layer = { id: cook.sel, cov: clamp(cur + (tap ? 0.3 : 0.07), 0, 1) }; Sound.swish();
   } else {
-    if (!inBounds(r.shape, p.x, p.y)) { if (tap) { Sound.nope(); const d = $('#dish'); d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake'); toast('Keep it on the food!'); } return; }
+    if (!inBounds(r.shape, p.x, p.y)) { if (tap) { Sound.nope(); const d = $('#dish'); d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake'); speak('Keep it on the food!'); } return; }
     const same = st.tops.filter(t => t.id === cook.sel).length;
-    if (same >= 30 || st.tops.length >= 90) { if (tap) { Sound.nope(); toast("That's plenty!"); } return; }
+    if (same >= 30 || st.tops.length >= 90) { if (tap) { Sound.nope(); speak("That's plenty!"); } return; }
     st.tops.push({ id: cook.sel, x: p.x, y: p.y, r: Math.random() * 360, s: 0.95 + Math.random() * 0.2, v: Math.floor(Math.random() * 5) });
     Sound.pop(); if (tap) sparkle(e.clientX, e.clientY, 2);
   }
   cookDraw(); if (cook.tab === 'tops' && tap) cookItems();
 }
 function startCooking() {
-  Sound.unlock(); if (cook.st.heat >= 1) { toast("It's already burnt! Press ↩️ to undo."); return; }
+  cook.zoneSaid = 0;
+  Sound.unlock(); if (cook.st.heat >= 1) { speak('Oh no, it is burnt. Press undo.'); return; }
   push(); cook.cooking = true; cook.last = performance.now(); Sound.startSizzle(); cookItems(); cookDraw();
   const loop = t => {
     if (!cook || !cook.cooking) return; const dt = Math.min(0.1, (t - cook.last) / 1000); cook.last = t;
     cook.st.heat = Math.min(1, cook.st.heat + dt * 0.1);
     $('#dish svg') && ($('#dish').innerHTML = drawDish(cook.r, cook.st), $('#dish').classList.add('steam')); heatUI();
-    if (cook.st.heat >= 1) { stopCooking(true); toast('Oh no, it burnt! 🔥'); Sound.nope(); return; }
+    if (cook.st.heat >= 1) { stopCooking(true); speak('Oh no, it burnt!'); Sound.nope(); return; }
     cookRaf = requestAnimationFrame(loop);
   };
   cookRaf = requestAnimationFrame(loop);
@@ -367,7 +416,7 @@ function stopCooking(redraw) { cancelAnimationFrame(cookRaf); Sound.stopSizzle()
 
 async function serve() {
   const st = cook.st; stopCooking();
-  if (!st.base && !st.tops.length && !st.layer) { Sound.nope(); toast('Make something first! 🥣'); return; }
+  if (!st.base && !st.tops.length && !st.layer) { Sound.nope(); speak('Make something first!'); return; }
   if (cook.free) { await savePhoto(cook.r, st, cook.r.name, 0); Sound.fanfare(3); toast('Yummy! Saved to your gallery 🖼️'); push(); cook.st = emptyState(); cook.hist = []; cook.tab = 'base'; cookTabs(); cookItems(); cookDraw(); return; }
   const o = cook.order, r = cook.r, res = scoreDish(r, o.spec, st), prev = totalStars();
   if (res.stars > (+save.stars[r.id] || 0)) save.stars[r.id] = res.stars;
@@ -377,11 +426,12 @@ async function serve() {
   const msgs = { 3: ['Perfect! Yum yum! 😍', "It's just what I wanted!"], 2: ['Delicious! Thank you!', 'Mmm, so tasty!'], 1: ['Thanks! I like it!', 'Aw, thank you!'] };
   savePhoto(r, st, `${r.name} for ${o.cust.name}`, res.stars);
   Sound.fanfare(res.stars);
-  showOverlay(`<div class="modal"><div class="big-face">${drawCustomer(o.cust, mood)}</div><h2>${pick(msgs[res.stars])}</h2>
+  showOverlay(`<div class="modal"><div class="big-face">${drawCustomer(o.cust, mood)}</div>
     <div class="stars" id="stars"><span>⭐</span><span>⭐</span><span>⭐</span></div>
     ${newly.length ? `<div style="font-weight:900;font-size:20px;color:#d6476b">🎉 New recipe unlocked: ${newly.map(n => n.icon + ' ' + esc(n.name)).join(', ')}!</div>` : ''}
-    <div class="fb">${res.lines.map(l => `<div class="${l.kind}">${esc(l.text)}</div>`).join('')}</div>
-    <div class="mbtns"><button class="btn" id="again">Try again</button><button class="btn go" id="next">Next order ➡️</button></div></div>`);
+    <div class="fb">${res.lines.map(l => `<div class="fr"><span class="pic">${l.pic || ''}</span><span class="mark">${{ good: '✅', meh: '🟡', bad: '❌' }[l.kind]}</span><small>${esc(l.text)}</small></div>`).join('')}</div>
+    <div class="mbtns"><button class="btn" id="again" aria-label="Try again"><span class="bi">🔄</span></button><button class="btn go" id="next" aria-label="Next order"><span class="bi">➡️</span></button></div></div>`);
+  speak(`${['', 'One star!', 'Two stars!', 'Three stars! Perfect!'][res.stars]} ${o.cust.name} says ${{ 3: 'yum!', 2: 'thank you!', 1: 'thanks!' }[res.stars]}`);
   const spans = overlay.querySelectorAll('#stars span');
   for (let i = 0; i < res.stars; i++) setTimeout(() => { if (!spans[i] || overlay.hidden) return; spans[i].classList.add('on'); Sound.ding(i); }, 350 + i * 450);
   $('#again').onclick = () => { hideOverlay(); go('cook', { order: o }); };
@@ -393,7 +443,7 @@ async function showGallery() {
   app.innerHTML = `<div class="screen"><div class="bar"><button class="btn round" id="back" aria-label="Back">⬅️</button><div class="title">🖼️ My Bakes</div><span style="width:56px"></span></div><div class="gal" id="gal"></div></div>`;
   $('#back').onclick = () => go('hub');
   const list = await Photos.all(), g = $('#gal'); if (!g || screen !== 'gallery') return;
-  if (!list.length) { g.outerHTML = `<div class="empty">Nothing here yet!<br>Serve an order or make a Free Bake and it shows up here. 🧁</div>`; return; }
+  if (!list.length) { g.outerHTML = `<div class="empty">🧁🖼️<br><span style="font-size:60px">👆</span></div>`; return; }
   g.innerHTML = list.map(p => `<button data-id="${p.id}"><img alt="${esc(p.title)}" src="${p.data}"></button>`).join('');
   g.onclick = e => {
     const b = e.target.closest('[data-id]'); if (!b) return; const p = list.find(x => x.id === +b.dataset.id); if (!p) return; Sound.pop();
