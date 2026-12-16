@@ -189,7 +189,7 @@ function drawDish(recipe, st) {
   if (sh === 'round') {
     if (!base) s += `<circle cx="150" cy="150" r="96" fill="none" stroke="#e0cfb2" stroke-width="3" stroke-dasharray="8 8"/>`;
     else {
-      const R = recipe.deco === 'liner' ? 92 : recipe.deco === 'sundae' ? 86 : 96;
+      const R = recipe.deco === 'liner' ? 92 : recipe.deco === 'sundae' ? 86 : recipe.deco === 'cookie' ? 90 : 96;
       if (recipe.deco === 'sundae') {
         s += `<circle cx="150" cy="150" r="112" fill="${D.rad('#f4fbff', '#bfe0f2', 0.4, 0.3, 0.9)}" stroke="#8fc3de" stroke-width="4" opacity=".92"/><circle cx="150" cy="150" r="98" fill="none" stroke="#fff" stroke-width="3" opacity=".7"/>`;
         [[-40, 28, 52], [42, 30, 50], [0, -42, 54]].forEach(q => { s += `<circle cx="${150 + q[0]}" cy="${150 + q[1]}" r="${q[2]}" fill="${bg}" stroke="${edge}" stroke-width="3.5"/>`; });
@@ -199,12 +199,18 @@ function drawDish(recipe, st) {
         for (let a = 0; a < 360; a += 15) { const r = a * Math.PI / 180; s += `<path d="M${150 + Math.cos(r) * 94} ${150 + Math.sin(r) * 94} L${150 + Math.cos(r) * 108} ${150 + Math.sin(r) * 108}" stroke="#d65a86" stroke-width="2" opacity=".35"/>`; }
       }
       if (recipe.deco === 'liner2') s += `<circle cx="150" cy="150" r="106" fill="${D.rad(lt(col, 0.3), col, 0.4, 0.3, 0.9)}" stroke="${edge}" stroke-width="3"/>`;
-      if (recipe.deco !== 'sundae') s += `<circle cx="150" cy="150" r="${R}" fill="${bg}" stroke="${edge}" stroke-width="${recipe.deco === 'crust' ? 12 : 4}"/>`;
+      if (recipe.deco === 'cookie') {
+        s += `<path d="${wobble(R + 3, 7, 1.3, 5)}" fill="${dk(col, 0.28)}" stroke="${dk(col, 0.5)}" stroke-width="4" stroke-linejoin="round"/><path d="${wobble(R - 6, 7, 1.3, 5)}" fill="${bg}" stroke="${lt(col, 0.2)}" stroke-width="2" stroke-linejoin="round"/>`;
+        const RC = rng(21); let c = '';
+        for (let i = 0; i < 5; i++) { const a = RC() * 6.28, d = 25 + RC() * 40, x = 150 + Math.cos(a) * d, y = 150 + Math.sin(a) * d; c += `<path d="M${x.toFixed(0)} ${y.toFixed(0)} q${(RC() * 18 - 9).toFixed(0)} ${(RC() * 14 - 4).toFixed(0)} ${(RC() * 22 - 11).toFixed(0)} ${(8 + RC() * 10).toFixed(0)}" fill="none" stroke="${dk(col, 0.4)}" stroke-width="2.6" stroke-linecap="round" opacity=".55"/>`; }
+        for (let i = 0; i < 16; i++) { const a = RC() * 6.28, d = RC() * 72; c += `<circle cx="${(150 + Math.cos(a) * d).toFixed(0)}" cy="${(150 + Math.sin(a) * d).toFixed(0)}" r="${(2 + RC() * 2).toFixed(1)}" fill="${dk(col, 0.22)}" opacity=".4"/>`; }
+        s += c;
+      } else if (recipe.deco !== 'sundae') s += `<circle cx="150" cy="150" r="${R}" fill="${bg}" stroke="${edge}" stroke-width="${recipe.deco === 'crust' ? 12 : 4}"/>`;
       if (recipe.deco === 'crust') s += `<circle cx="150" cy="150" r="${R - 7}" fill="none" stroke="${lt(col, 0.45)}" stroke-width="2.5" opacity=".6"/>`;
       s += crumbs(R, 11, col, 34, R - 10) + `<path d="M${150 - R * 0.75} ${150 - R * 0.32} A${R * 0.82} ${R * 0.82} 0 0 1 ${150 - R * 0.28} ${150 - R * 0.76}" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".35"/>`;
     }
     if (L && L.cov > 0) {
-      const r = Math.max(4, (recipe.deco === 'crust' ? 80 : 88) * L.cov);
+      const r = Math.max(4, (recipe.deco === 'crust' ? 80 : recipe.deco === 'cookie' ? 62 : 88) * L.cov);
       s += `<path d="${wobble(r, recipe.deco === 'crust' ? 6 : 9, 3, recipe.deco === 'crust' ? 3 : 4)}" fill="${lg}" stroke="${lo}" stroke-width="2.6" stroke-linejoin="round"/>`;
       if (recipe.deco === 'liner' || recipe.deco === 'liner2') s += `<path d="M${150 - r * 0.62} 150 a${r * 0.62} ${r * 0.62} 0 1 1 ${r * 1.24} 0 a${r * 0.4} ${r * 0.4} 0 1 1 -${r * 0.8} 0 a${r * 0.2} ${r * 0.2} 0 1 1 ${r * 0.4} 0" fill="none" stroke="${lt(L.c, 0.55)}" stroke-width="4" stroke-linecap="round" opacity=".7"/>`;
       if (recipe.deco === 'crust' && recipe.id === 'pizza') { const R2 = rng(4); for (let i = 0; i < 12; i++) { const a = R2() * 6.28, d = R2() * r * 0.8; s += `<circle cx="${(150 + Math.cos(a) * d).toFixed(1)}" cy="${(150 + Math.sin(a) * d).toFixed(1)}" r="${(2 + R2() * 3).toFixed(1)}" fill="${lt(L.c, 0.3)}" opacity=".5"/>`; } }
