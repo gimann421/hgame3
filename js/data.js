@@ -13,7 +13,13 @@ const DEFAULT_BAKER = { name: 'Baker', skin: 1, hair: 'short', hairColor: 2, hat
 
 // Things that are sprinkled (counted as "a little / some / lots") instead of counted one by one.
 const DUST = new Set(['whip', 'cheese', 'cheddar', 'cheeseblend', 'sprinkles', 'parmesan', 'chip']);
-const DUST_RANGES = { 1: [2, 6], 2: [7, 12], 3: [13, 24] };
+// How many pieces count as "a little / some / lots". Sprinkles and friends are tiny, so they take many pieces
+// (enough to really cover a cake or cookie); cheese and whipped cream go on in bigger clusters.
+const DUST_RANGES = { 1: [12, 24], 2: [30, 48], 3: [55, 85] };
+const CLUSTER_RANGES = { 1: [2, 6], 2: [7, 12], 3: [13, 24] };
+const isCluster = id => /^chee|^cheddar|^whip/.test(id);
+const rangeFor = (id, t) => (isCluster(id) ? CLUSTER_RANGES : DUST_RANGES)[t];
+const amtMaxFor = id => isCluster(id) ? 30 : 100;
 const DUST_WORD = { 1: 'a little', 2: 'some', 3: 'lots' };
 
 const TOPPING_NAMES = {

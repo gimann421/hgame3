@@ -134,13 +134,13 @@ function ensureOrders() { while (save.orders.length < 3) save.orders.push(newOrd
 function scatter(r, spec, seed) {
   const R = rng(seed), out = [];
   Object.keys(spec.tops).forEach(id => {
-    const n = DUST.has(id) ? Math.min(id === 'whip' ? 14 : /^chee|^cheddar/.test(id) ? 20 : 10, Math.round((DUST_RANGES[spec.tops[id]][0] + DUST_RANGES[spec.tops[id]][1]) / 2)) : spec.tops[id];
+    const n = DUST.has(id) ? Math.min(id === 'whip' ? 14 : /^chee|^cheddar/.test(id) ? 20 : 60, Math.round((rangeFor(id, spec.tops[id])[0] + rangeFor(id, spec.tops[id])[1]) / 2)) : spec.tops[id];
     if (id === 'whip') { const rad = r.shape === 'round' ? 58 : 50; for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + i / n * 6.283; out.push({ id, x: 150 + Math.cos(a) * rad, y: 150 + Math.sin(a) * rad, r: (a * 57.3 + 90) % 360, s: 1.05, v: 0 }); } return; }
     for (let i = 0; i < n; i++) {
       for (let k = 0; k < 40; k++) {
         const x = 70 + R() * 160, y = 70 + R() * 160;
         if (!inBounds(r.shape, x, y, spec.cut)) continue;
-        if (k < 39 && out.some(o => Math.hypot(o.x - x, o.y - y) < 24)) continue;
+        if (k < 39 && out.some(o => Math.hypot(o.x - x, o.y - y) < (DUST.has(id) && !isCluster(id) ? 9 : 24))) continue;
         out.push({ id, x, y, r: R() * 360, s: 0.9 + R() * 0.25, v: Math.floor(R() * 5) }); break;
       }
     }
@@ -154,11 +154,11 @@ const layerImg = (r, id) => `<span class="pimg">${layerIcon(r.layerName, LAYERS[
 const swatch = (c, drop) => `<i class="sw ${drop ? 'drop' : ''}" style="background:radial-gradient(circle at 35% 30%, ${lt(c, 0.45)}, ${c})"></i>`;
 const dotsFor = n => '<span class="lvl">' + '●'.repeat(n) + '</span>';
 const AMT_MAX = 30;
-function amtState(id, t, c) { if (t == null) return c ? 'no' : ''; if (!c) return ''; const [lo, hi] = DUST.has(id) ? DUST_RANGES[t] : [t, t]; return c < lo ? 'low' : c > hi ? 'over' : 'ok'; }
+function amtState(id, t, c) { if (t == null) return c ? 'no' : ''; if (!c) return ''; const [lo, hi] = DUST.has(id) ? rangeFor(id, t) : [t, t]; return c < lo ? 'low' : c > hi ? 'over' : 'ok'; }
 function amtHTML(id, t, c) {
   if (t == null) return `<div class="abar x">${c ? '🚫' : ''}</div>`;
   const s = amtState(id, t, c);
-  if (DUST.has(id)) { const [lo, hi] = DUST_RANGES[t]; return `<div class="abar dust"><i class="z" style="left:${(lo - 1) / AMT_MAX * 100}%;width:${(hi - lo + 1) / AMT_MAX * 100}%"></i><i class="f ${s}" style="width:${Math.min(c, AMT_MAX) / AMT_MAX * 100}%"></i></div>`; }
+  if (DUST.has(id)) { const [lo, hi] = rangeFor(id, t), AM = amtMaxFor(id); return `<div class="abar dust"><i class="z" style="left:${(lo - 1) / AM * 100}%;width:${(hi - lo + 1) / AM * 100}%"></i><i class="f ${s}" style="width:${Math.min(c, AM) / AM * 100}%"></i></div>`; }
   const S = Math.max(6, t + 3); let cells = '';
   for (let i = 1; i <= S; i++) cells += `<i class="cell ${i <= c ? 'on' : ''} ${i === t ? 'tgt' : ''} ${i <= c ? (i > t ? 'over' : i === t ? 'ok' : 'low') : ''}"></i>`;
   return `<div class="abar cells">${cells}${c > S ? '<b>+</b>' : ''}</div>`;
@@ -215,8 +215,8 @@ function scoreDish(r, spec, st) {
   ids.forEach(id => {
     const n = counts[id] || 0, t = spec.tops[id], nm = TOPPING_NAMES[id].toLowerCase(); let s, txt;
     if (DUST.has(id)) {
-      const [lo, hi] = DUST_RANGES[t], d = n < lo ? lo - n : n > hi ? n - hi : 0;
-      s = n === 0 ? 0 : d === 0 ? 1 : Math.max(0.2, 1 - 0.15 * d);
+      const [lo, hi] = rangeFor(id, t), d = n < lo ? lo - n : n > hi ? n - hi : 0;
+      s = n === 0 ? 0 : d === 0 ? 1 : Math.max(0.2, 1 - (isCluster(id) ? 0.15 : 0.03) * d);
       txt = n === 0 ? `You forgot the ${nm}!` : d === 0 ? `The ${nm} is perfect!` : n < lo ? `It needed more ${nm}.` : `That's a lot of ${nm}!`;
     } else {
       s = n === 0 ? 0 : Math.max(0.2, 1 - 0.3 * Math.abs(n - t));
@@ -444,10 +444,10 @@ function applyAt(p, e, tap) {
   } else {
     if (!inBounds(r.shape, p.x, p.y, cook.st.cut)) { if (tap) { Sound.nope(); const d = $('#dish'); d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake'); speak('Keep it on the food!'); } return; }
     const same = st.tops.filter(t => t.id === cook.sel).length;
-    if (same >= 30 || st.tops.length >= 90) { if (tap) { Sound.nope(); speak("That's plenty!"); } return; }
+    if (same >= (isCluster(cook.sel) ? 30 : 130) || st.tops.length >= 300) { if (tap) { Sound.nope(); speak("That's plenty!"); } return; }
     const spread = DUST.has(cook.sel) && !/^chee|^cheddar|^whip/.test(cook.sel);
-    const k = spread ? 3 : 1;
-    for (let q = 0; q < k && st.tops.length < 90; q++) {
+    const k = spread ? 4 : 1;
+    for (let q = 0; q < k && st.tops.length < 300; q++) {
       let x = p.x, y = p.y;
       if (q) { for (let z = 0; z < 8; z++) { const a = Math.random() * 6.283, d = 14 + Math.random() * 22, nx = p.x + Math.cos(a) * d, ny = p.y + Math.sin(a) * d; if (inBounds(r.shape, nx, ny, st.cut)) { x = nx; y = ny; break; } } }
       st.tops.push({ id: cook.sel, x, y, r: Math.random() * 360, s: 0.95 + Math.random() * 0.2, v: Math.floor(Math.random() * 5) });
