@@ -113,15 +113,35 @@ function drawCustomer(c, mood) {
 
 // ---------- toppings (each drawn around 0,0, about 28 wide) ----------
 const shreds = (a, b, c) => `<g><rect x="-10" y="-7" width="10" height="3.8" rx="1.9" fill="${a}" transform="rotate(25)"/><rect x="0" y="-1" width="10" height="3.8" rx="1.9" fill="${b}" transform="rotate(-30)"/><rect x="-7" y="4" width="10" height="3.8" rx="1.9" fill="${c}" transform="rotate(8)"/></g>`;
+const SHRED_COL = { cheese: [['#fffbe9', '#e0c987'], ['#f7efcf', '#dcc27a'], ['#fff6d8', '#e3cb8a']], cheddar: [['#f8bf4a', '#b9730f'], ['#f2a626', '#b3680c'], ['#fbd067', '#c4820f']], cheeseblend: [['#fffbe9', '#e0c987'], ['#f5b834', '#b9730f'], ['#fdeaa0', '#d1a94a']] };
+function cheeseShreds(id, seed, n, spread) {
+  const R = rng(seed), cols = SHRED_COL[id] || SHRED_COL.cheese; let o = '', f = '';
+  for (let i = 0; i < n; i++) {
+    const a = R() * 6.283, d = Math.sqrt(R()) * spread, x = Math.cos(a) * d, y = Math.sin(a) * d, ang = R() * 6.283, L = 12 + R() * 7, bend = (R() - 0.5) * 12;
+    const x2 = x + Math.cos(ang) * L, y2 = y + Math.sin(ang) * L, cx = (x + x2) / 2 - Math.sin(ang) * bend, cy = (y + y2) / 2 + Math.cos(ang) * bend, c = cols[i % cols.length];
+    const dd = `M${x.toFixed(1)} ${y.toFixed(1)} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+    o += `<path d="${dd}" fill="none" stroke="${c[1]}" stroke-width="4.6" stroke-linecap="round"/>`; f += `<path d="${dd}" fill="none" stroke="${c[0]}" stroke-width="2.8" stroke-linecap="round"/>`;
+  }
+  return `<g stroke="none">${o}${f}</g>`;
+}
+function cheeseMelt(seed, n, spread) { // same strand layout as cheeseShreds, as path data
+  const R = rng(seed), out = [];
+  for (let i = 0; i < n; i++) {
+    const a = R() * 6.283, d = Math.sqrt(R()) * spread, x = Math.cos(a) * d, y = Math.sin(a) * d, ang = R() * 6.283, L = 12 + R() * 7, bend = (R() - 0.5) * 12;
+    const x2 = x + Math.cos(ang) * L, y2 = y + Math.sin(ang) * L, cx = (x + x2) / 2 - Math.sin(ang) * bend, cy = (y + y2) / 2 + Math.cos(ang) * bend;
+    out.push(`M${x.toFixed(1)} ${y.toFixed(1)} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`);
+  }
+  return out;
+}
 const TOP_SVG = {
   pepperoni: () => `<circle r="13" fill="#d4453a"/><circle r="9" fill="none" stroke="#b02a22" stroke-width="1.2" opacity=".6"/><circle cx="-4" cy="-3" r="2.2" fill="#a62a22"/><circle cx="5" cy="2" r="2.2" fill="#a62a22"/><circle cx="-1" cy="7" r="1.8" fill="#a62a22"/><circle cx="6" cy="-7" r="1.4" fill="#e86a5e"/>`,
   mushroom: () => `<rect x="-4.5" y="1" width="9" height="12" rx="3.5" fill="#efdfc4"/><path d="M-15 3 Q-15 -14 0 -14 Q15 -14 15 3 Q0 7 -15 3 Z" fill="#f6ead6"/><path d="M-11 -2 Q0 -12 11 -2" fill="none" stroke="#d6bf98" stroke-width="2"/><circle cx="-5" cy="-5" r="2" fill="#dcc7a2"/><circle cx="6" cy="-3" r="1.6" fill="#dcc7a2"/>`,
   olive: () => `<circle r="10" fill="#33333f"/><circle r="4.2" fill="#f1e2a4" stroke="#2a2a33"/><circle cx="-5" cy="-5" r="1.6" fill="#6b6b7c"/>`,
   basil: () => `<path d="M0 -15 Q14 -4 0 15 Q-14 -4 0 -15Z" fill="#43a64e"/><path d="M0 -11 L0 12 M0 -3 L-5 -7 M0 3 L5 -1" stroke="#2c7d38" stroke-width="1.5" fill="none"/>`,
   pepper: () => `<path d="M-13 5 Q0 -13 13 5" fill="none" stroke="#3f8f33" stroke-width="8.5" stroke-linecap="round"/><path d="M-13 5 Q0 -13 13 5" fill="none" stroke="#69c455" stroke-width="5.5" stroke-linecap="round"/>`,
-  cheese: () => shreds('#fffbe9', '#fffbe9', '#fffbe9'),
-  cheddar: () => shreds('#f4a81d', '#f4a81d', '#f4a81d'),
-  cheeseblend: () => shreds('#fffbe9', '#f4a81d', '#fff2b8'),
+  cheese: () => cheeseShreds('cheese', 3, 6, 9),
+  cheddar: () => cheeseShreds('cheddar', 4, 6, 9),
+  cheeseblend: () => cheeseShreds('cheeseblend', 5, 6, 9),
   mozzslice: () => `<circle r="14" fill="#fffdf4"/><circle r="10" fill="none" stroke="#efe6c8" stroke-width="2"/><circle cx="-4" cy="3" r="2" fill="#f1ead2"/><circle cx="5" cy="-4" r="1.6" fill="#f1ead2"/>`,
   tomato: () => `<circle r="12.5" fill="#e0402f"/><circle r="8.5" fill="#f58472"/><g fill="#ffe3a8"><ellipse cx="-3.5" cy="-2" rx="1.7" ry="2.5"/><ellipse cx="3.5" cy="-2" rx="1.7" ry="2.5"/><ellipse cx="0" cy="4" rx="1.7" ry="2.5"/></g>`,
   ham: () => `<rect x="-14" y="-12" width="28" height="24" rx="8" fill="#f6a6a8"/><path d="M-8 -4 Q0 2 8 -4 M-8 4 Q0 9 8 4" fill="none" stroke="#e0838a" stroke-width="2"/>`,
@@ -131,6 +151,10 @@ const TOP_SVG = {
   bacon: () => `<path d="M-15 -6 Q-8 -12 0 -6 T15 -6 V1 Q8 7 0 1 T-15 1 Z" fill="#c4473b"/><path d="M-15 1 Q-8 -5 0 1 T15 1 V8 Q8 14 0 8 T-15 8 Z" fill="#d9695a"/><path d="M-12 -3 Q-6 -7 0 -3 M0 4 Q6 0 12 4" fill="none" stroke="#f3c5b4" stroke-width="2"/>`,
   butter: () => `<rect x="-10" y="-10" width="20" height="20" rx="4" fill="#fff0a0"/><path d="M-6 -4 H6 M-6 2 H3" stroke="#f3d968" stroke-width="2" fill="none"/>`,
   banana: () => `<circle r="12.5" fill="#f9e7a0"/><circle r="7.5" fill="#fff6cf"/><circle cx="-2" cy="1" r="1" fill="#c9a24a"/><circle cx="3" cy="-2" r="1" fill="#c9a24a"/>`,
+  doughleaf: () => `<path d="M-14 6 Q-12 -12 4 -14 Q14 -4 6 10 Q-6 16 -14 6Z" fill="#f8d890"/><path d="M-12 8 L8 -10 M-4 2 L-4 -5 M2 -3 L-5 -3 M-6 6 L2 6 M1 -2 L8 -3" stroke="#b9843f" stroke-width="1.5" fill="none"/>`,
+  doughheart: () => `<path d="M0 12 C-18 2 -14 -12 -6 -12 C-2 -12 0 -9 0 -7 C0 -9 2 -12 6 -12 C14 -12 18 2 0 12Z" fill="#f8d890"/><path d="M-8 -6 Q-5 -9 -2 -7" stroke="#f6d9a2" stroke-width="2" fill="none"/>`,
+  doughstar: () => `<path d="M0 -14 L4 -4.5 L14 -4 L6.5 2.5 L9 12.5 L0 7 L-9 12.5 L-6.5 2.5 L-14 -4 L-4 -4.5Z" fill="#f8d890"/>`,
+  whip: () => { let d = ''; for (let q = 0; q <= 80; q++) { const t = q / 80 * 6.283, r = 13 + 1.5 * Math.cos(t * 9); d += (q ? 'L' : 'M') + (Math.cos(t) * r).toFixed(1) + ' ' + (Math.sin(t) * r).toFixed(1); } let rg = ''; for (let i = 0; i < 9; i++) { const t = i / 9 * 6.283; rg += `<path d="M${(Math.cos(t) * 12.5).toFixed(1)} ${(Math.sin(t) * 12.5).toFixed(1)} Q${(Math.cos(t + 0.5) * 8.5).toFixed(1)} ${(Math.sin(t + 0.5) * 8.5).toFixed(1)} ${(Math.cos(t + 0.9) * 4.5).toFixed(1)} ${(Math.sin(t + 0.9) * 4.5).toFixed(1)}" fill="none" stroke="#e3d8c2" stroke-width="1.5" stroke-linecap="round"/>`; } return `<path d="${d}" fill="#fffdf8"/>${rg}<circle r="3.2" fill="#f4ecdb" stroke="#e3d8c2" stroke-width="1"/>`; },
   cheeseslice: () => `<rect x="-14" y="-14" width="28" height="28" rx="3" fill="#ffd54f" transform="rotate(8)"/><circle cx="-4" cy="-3" r="2.8" fill="#eeb024"/><circle cx="6" cy="6" r="2.2" fill="#eeb024"/><circle cx="7" cy="-7" r="1.6" fill="#eeb024"/>`,
   lettuce: () => `<path d="M-15 4 Q-18 -6 -9 -9 Q-5 -16 2 -10 Q11 -15 14 -5 Q20 3 11 9 Q3 14 -6 10 Q-13 12 -15 4Z" fill="#8fd35c"/><path d="M-9 3 Q0 -6 10 2" fill="none" stroke="#63a73a" stroke-width="1.8"/>`,
   cucumber: () => `<circle r="13" fill="#6fae4c"/><circle r="9.5" fill="#d2ebab"/><g fill="#a6d07a"><circle cx="-3" cy="-2" r="1.7"/><circle cx="3" cy="2" r="1.7"/><circle cx="1" cy="-5.5" r="1.5"/><circle cx="-3" cy="5" r="1.5"/></g>`,
@@ -149,16 +173,64 @@ const TOP_SVG = {
   mint: () => `<path d="M0 -13 Q12 -4 0 13 Q-12 -4 0 -13Z" fill="#82dba4"/><path d="M0 -9 L0 10 M0 -2 L-4 -5 M0 3 L4 0" stroke="#4fae78" stroke-width="1.5" fill="none"/>`
 };
 const ROUNDISH = new Set(['pepperoni', 'olive', 'tomato', 'cucumber', 'meatball', 'blueberry', 'cherry', 'strawberry', 'egg', 'ham', 'avocado', 'salmon', 'mushroom', 'cheeseslice', 'mozzslice', 'salami', 'banana', 'turkey', 'chicken']);
-function topSvg(id, x, y, rot, s, v) {
+const TOPSCALE = {};
+const MELT_COL = { cheese: '#fbe9b0', cheddar: '#f1a928', cheeseblend: '#f5cf72' };
+function topSvg(id, x, y, rot, s, v, heat) {
   const f = TOP_SVG[id]; if (!f) return '';
-  const dust = DUST.has(id);
-  return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s || 1})"><ellipse cx="1.5" cy="3.2" rx="${dust ? 10 : 12}" ry="${dust ? 5 : 9.5}" fill="rgba(60,25,5,.2)"/>` +
-    `<g transform="rotate(${(rot || 0).toFixed(0)})" stroke="rgba(70,30,10,.45)" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round">${f(v)}</g>` +
+  const dust = DUST.has(id), sc = (s || 1) * (TOPSCALE[id] || 1);
+  const m = 0;
+  return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${sc.toFixed(3)})">` +
+    `<ellipse cx="1.5" cy="3.2" rx="${dust ? 10 : 12}" ry="${dust ? 5 : 9.5}" fill="rgba(60,25,5,.2)"/>` +
+    `<g transform="rotate(${(rot || 0).toFixed(0)})" stroke="rgba(70,30,10,.45)" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" ${m > 0.3 ? 'opacity=".45"' : ''}>${f(v)}</g>` +
     (ROUNDISH.has(id) ? `<ellipse cx="-4" cy="-5" rx="4.6" ry="2.4" fill="#fff" opacity=".42" transform="rotate(-35 -4 -5)"/>` : '') + `</g>`;
 }
 function topIcon(id) { return `<svg viewBox="-17 -17 34 34" xmlns="http://www.w3.org/2000/svg"><g stroke="rgba(70,30,10,.45)" stroke-width="1.4" stroke-linejoin="round">${TOP_SVG[id] ? TOP_SVG[id](0) : ''}</g></svg>`; }
 
 // ---------- the dish (300 x 300) ----------
+// Pie top crusts (centered 150,150)
+function lidSvg(kind, c, r, D) {
+  const g = D.rad(lt(c, 0.3), c, 0.38, 0.3, 0.85), o = dk(c, 0.42), hi = lt(c, 0.5), lo = dk(c, 0.3), R2 = rng(33);
+  let s = '', sp = '';
+  for (let i = 0; i < 26; i++) { const a = R2() * 6.28, d = Math.sqrt(R2()) * r * 0.92; sp += `<circle cx="${(150 + Math.cos(a) * d).toFixed(1)}" cy="${(150 + Math.sin(a) * d).toFixed(1)}" r="${(0.8 + R2() * 1.4).toFixed(1)}" fill="${lo}" opacity=".35"/>`; }
+  if (kind === 'lattice') {
+    const id = 'lt' + (GID++);
+    let st = '';
+    for (let k = -3; k <= 3; k++) {
+      const o2 = k * 40;
+      st += `<g transform="rotate(45 150 150)"><rect x="${150 + o2 - 9}" y="40" width="18" height="220" fill="${g}" stroke="${o}" stroke-width="2.4"/><rect x="${150 + o2 - 2}" y="40" width="4" height="220" fill="${hi}" opacity=".5"/></g>`;
+    }
+    for (let k = -3; k <= 3; k++) {
+      const o2 = k * 40;
+      st += `<g transform="rotate(45 150 150)"><rect x="40" y="${150 + o2 - 9}" width="220" height="18" fill="${g}" stroke="${o}" stroke-width="2.4"/><rect x="40" y="${150 + o2 - 2}" width="220" height="4" fill="${hi}" opacity=".5"/></g>`;
+    }
+    for (let k = -3; k <= 3; k++) for (let m = -3; m <= 3; m++) { const x = 150 + k * 40 * 0.7071 + m * 40 * 0.7071, y = 150 + k * 40 * 0.7071 - m * 40 * 0.7071; st += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9" fill="${lo}" opacity=".18"/>`; }
+    return `<clipPath id="${id}"><circle cx="150" cy="150" r="${r - 2}"/></clipPath><g clip-path="url(#${id})">${st}</g><circle cx="150" cy="150" r="${r - 2}" fill="none" stroke="${o}" stroke-width="4"/>${sp}`;
+  }
+  const mid = 'mk' + (GID++); let holes = '', rim = '';
+  const starP = (x, y, k, rot) => { let d = ''; for (let q = 0; q < 10; q++) { const a = rot + q * Math.PI / 5, rr = q % 2 ? k * 0.45 : k; d += (q ? 'L' : 'M') + (x + Math.cos(a) * rr).toFixed(1) + ' ' + (y + Math.sin(a) * rr).toFixed(1); } return d + 'Z'; };
+  const heartP = (x, y, k) => `M${x} ${y + k} C${x - k * 1.9} ${y - k * 0.2} ${x - k * 0.9} ${y - k * 1.3} ${x} ${y - k * 0.45} C${x + k * 0.9} ${y - k * 1.3} ${x + k * 1.9} ${y - k * 0.2} ${x} ${y + k}Z`;
+  const grid = (fn) => { let n = 0; [[0, 1], [27, 6], [54, 12]].forEach(([rad, cnt], ri) => { for (let q = 0; q < cnt; q++) { const ang = -Math.PI / 2 + (q / cnt) * 6.283 + (ri === 2 ? 0.26 : 0); fn(150 + Math.cos(ang) * rad, 150 + Math.sin(ang) * rad, n++); } }); };
+  if (kind === 'stars') grid((x, y, n) => { const d = starP(x, y, 15, -Math.PI / 2 + (n % 3) * 0.3); holes += `<path d="${d}" fill="#000" stroke="#000" stroke-width="2" stroke-linejoin="round"/>`; rim += `<path d="${d}" fill="none" stroke="${o}" stroke-width="2" stroke-linejoin="round"/>`; });
+  else if (kind === 'hearts') grid((x, y) => { const d = heartP(x, y, 10); holes += `<path d="${d}" fill="#000" stroke="#000" stroke-width="2" stroke-linejoin="round"/>`; rim += `<path d="${d}" fill="none" stroke="${o}" stroke-width="2" stroke-linejoin="round"/>`; });
+  else if (kind === 'polka') grid((x, y) => { holes += `<circle cx="${x}" cy="${y}" r="8.5" fill="#000"/>`; rim += `<circle cx="${x}" cy="${y}" r="8.5" fill="none" stroke="${o}" stroke-width="2"/>`; });
+  else if (kind === 'burst') {
+    for (let q = 0; q < 5; q++) {
+      const a = -Math.PI / 2 + q / 5 * 6.283, rr = 7.5, tip = 9, cd = 31, dd = cd - tip, ph = Math.asin(rr / dd), L = Math.sqrt(dd * dd - rr * rr);
+      const T = [150 + Math.cos(a) * tip, 150 + Math.sin(a) * tip], p1 = [T[0] + Math.cos(a - ph) * L, T[1] + Math.sin(a - ph) * L], p2 = [T[0] + Math.cos(a + ph) * L, T[1] + Math.sin(a + ph) * L];
+      const d = `M${T[0].toFixed(1)} ${T[1].toFixed(1)} L${p1[0].toFixed(1)} ${p1[1].toFixed(1)} A${rr} ${rr} 0 1 1 ${p2[0].toFixed(1)} ${p2[1].toFixed(1)} Z`;
+      holes += `<path d="${d}" fill="#000" stroke="#000" stroke-width="1.5" stroke-linejoin="round"/>`; rim += `<path d="${d}" fill="${dk('#c8283a', 0.4)}" stroke="${o}" stroke-width="2.4" stroke-linejoin="round"/>`; }
+  } else { // slits, like the pie emoji
+    for (let q = 0; q < 6; q++) { const a = q / 6 * 6.283, a2 = a + 0.5, x1 = 150 + Math.cos(a) * 14, y1 = 150 + Math.sin(a) * 14, x2 = 150 + Math.cos(a2) * 62, y2 = 150 + Math.sin(a2) * 62, cx = 150 + Math.cos(a + 0.05) * 42, cy = 150 + Math.sin(a + 0.05) * 42; const d = `M${x1.toFixed(1)} ${y1.toFixed(1)} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`; holes += `<path d="${d}" fill="none" stroke="#000" stroke-width="9" stroke-linecap="round"/>`; rim += `<path d="${d}" fill="none" stroke="${o}" stroke-width="12" stroke-linecap="round" opacity=".0"/>`; }
+  }
+  s += `<mask id="${mid}"><rect x="0" y="0" width="300" height="300" fill="#fff"/>${holes}</mask><g mask="url(#${mid})"><circle cx="150" cy="150" r="${r}" fill="${g}"/>${sp}</g><circle cx="150" cy="150" r="${r}" fill="none" stroke="${o}" stroke-width="4"/>${rim}`;
+  if (kind === 'slits') s += holes.replace(/stroke="#000" stroke-width="9"/g, `stroke="${dk('#c8283a', 0.2)}" stroke-width="6.5"`).replace(/stroke-linecap="round"/g, 'stroke-linecap="round" opacity=".85"');
+  return s + `<path d="M${150 - r * 0.72} ${150 - r * 0.3} A${r * 0.78} ${r * 0.78} 0 0 1 ${150 - r * 0.3} ${150 - r * 0.72}" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".4"/>`;
+}
+function lidIcon(kind, c) {
+  const D = defs();
+  const inner = kind === 'open' ? `<circle cx="150" cy="150" r="84" fill="#c8283a" stroke="#8c1626" stroke-width="4"/><circle cx="150" cy="150" r="84" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="4 10" opacity=".5"/>` : `<circle cx="150" cy="150" r="84" fill="#c8283a"/>` + lidSvg(kind, c, 84, D);
+  return `<svg viewBox="40 40 220 220" xmlns="http://www.w3.org/2000/svg">${D.out()}<circle cx="150" cy="150" r="100" fill="${D.rad(lt(c, 0.35), c, 0.4, 0.3, 0.85)}" stroke="${dk(c, 0.4)}" stroke-width="8"/>${inner}</svg>`;
+}
 // Cookie-cutter outlines (centered on 150,150)
 function cutPath(id) {
   const P = [];
@@ -220,6 +292,7 @@ function drawDish(recipe, st) {
     if (!base) s += `<circle cx="150" cy="150" r="96" fill="none" stroke="#e0cfb2" stroke-width="3" stroke-dasharray="8 8"/>`;
     else {
       const R = recipe.deco === 'liner' ? 92 : recipe.deco === 'sundae' ? 86 : 96;
+      if (recipe.id === 'pie') s += `<circle cx="150" cy="150" r="118" fill="${D.rad('#f4f6f8', '#aab4be', 0.35, 0.3, 0.9)}" stroke="#7d8892" stroke-width="4"/><circle cx="150" cy="150" r="108" fill="none" stroke="#fff" stroke-width="3" opacity=".6"/>`;
       if (recipe.deco === 'sundae') {
         s += `<circle cx="150" cy="150" r="112" fill="${D.rad('#f4fbff', '#bfe0f2', 0.4, 0.3, 0.9)}" stroke="#8fc3de" stroke-width="4" opacity=".92"/><circle cx="150" cy="150" r="98" fill="none" stroke="#fff" stroke-width="3" opacity=".7"/>`;
         [[-40, 28, 52], [42, 30, 50], [0, -42, 54]].forEach(q => { s += `<circle cx="${150 + q[0]}" cy="${150 + q[1]}" r="${q[2]}" fill="${bg}" stroke="${edge}" stroke-width="3.5"/>`; });
@@ -229,7 +302,7 @@ function drawDish(recipe, st) {
         for (let a = 0; a < 360; a += 15) { const r = a * Math.PI / 180; s += `<path d="M${150 + Math.cos(r) * 94} ${150 + Math.sin(r) * 94} L${150 + Math.cos(r) * 108} ${150 + Math.sin(r) * 108}" stroke="#d65a86" stroke-width="2" opacity=".35"/>`; }
       }
       if (recipe.deco === 'liner2') s += `<circle cx="150" cy="150" r="106" fill="${D.rad(lt(col, 0.3), col, 0.4, 0.3, 0.9)}" stroke="${edge}" stroke-width="3"/>`;
-      if (false) s += `<path d="${wobble(R, 32, 0, 2.4)}" fill="${bg}" stroke="${edge}" stroke-width="12" stroke-linejoin="round"/>`;
+      if (recipe.id === 'pie') s += `<path d="${wobble(R, 22, 0, 3.4)}" fill="${bg}" stroke="${edge}" stroke-width="12" stroke-linejoin="round"/>`;
       else if (recipe.deco !== 'sundae') s += `<circle cx="150" cy="150" r="${R}" fill="${bg}" stroke="${edge}" stroke-width="${recipe.deco === 'crust' ? 12 : 4}"/>`;
       if (recipe.deco === 'crust') s += `<circle cx="150" cy="150" r="${R - 7}" fill="none" stroke="${lt(col, 0.45)}" stroke-width="2.5" opacity=".6"/>`;
       s += crumbs(R, 11, col, 34, R - 10) + `<path d="M${150 - R * 0.75} ${150 - R * 0.32} A${R * 0.82} ${R * 0.82} 0 0 1 ${150 - R * 0.28} ${150 - R * 0.76}" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".35"/>`;
@@ -241,6 +314,7 @@ function drawDish(recipe, st) {
       if (recipe.deco === 'crust' && recipe.id === 'pizza') { const R2 = rng(4); for (let i = 0; i < 12; i++) { const a = R2() * 6.28, d = R2() * r * 0.8; s += `<circle cx="${(150 + Math.cos(a) * d).toFixed(1)}" cy="${(150 + Math.sin(a) * d).toFixed(1)}" r="${(2 + R2() * 3).toFixed(1)}" fill="${lt(L.c, 0.3)}" opacity=".5"/>`; } }
       s += gloss(150 - r * 0.38, 150 - r * 0.4, r * 0.3, r * 0.13, 0.45);
     }
+    if (recipe.id === 'pie' && base && st.lid && st.lid !== 'open') s += lidSvg(st.lid, col, 84, D);
   } else if (sh === 'ring') {
     if (base) {
       s += `<path d="M150 50 a100 100 0 1 0 .01 0 Z M150 118 a32 32 0 1 1 -.01 0 Z" fill="${bg}" stroke="${edge}" stroke-width="4" fill-rule="evenodd"/>` + crumbs(100, 12, col, 30, 96);
@@ -274,7 +348,21 @@ function drawDish(recipe, st) {
     if (base) { s += `<rect x="58" y="92" width="184" height="116" rx="10" fill="${bg}" stroke="${edge}" stroke-width="2"/>`; const R2 = rng(5); for (let i = 0; i < 50; i++) s += `<ellipse cx="${(66 + R2() * 168).toFixed(0)}" cy="${(98 + R2() * 104).toFixed(0)}" rx="3.4" ry="1.8" fill="#fff" opacity=".55" transform="rotate(${(R2() * 180).toFixed(0)} ${(66 + R2() * 168).toFixed(0)} 150)"/>`; s += `<path d="M64 104 H150" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".4"/>`; }
     else s += `<rect x="58" y="92" width="184" height="116" rx="10" fill="none" stroke="#6b7f72" stroke-width="3" stroke-dasharray="8 8"/>`;
   }
-  (st.tops || []).forEach(t => { s += topSvg(t.id, t.x, t.y, t.r, t.s, t.v); });
+  const allTops = st.tops || [], isCh = t => !!MELT_COL[t.id] && recipe.id === 'pizza', cheeses = allTops.filter(isCh);
+  if (cheeses.length) {
+    const m = heat > 0.3 ? Math.min(1, (heat - 0.3) / 0.35) : 0, cid = 'chc' + (GID++), seedOf = t => Math.round(t.x * 7 + t.y * 13 + (t.v || 0));
+    s += `<clipPath id="${cid}"><circle cx="150" cy="150" r="90"/></clipPath>`;
+    if (m < 1) { let g = ''; cheeses.forEach(t => { g += `<g transform="translate(${t.x.toFixed(1)} ${t.y.toFixed(1)}) rotate(${(t.r || 0).toFixed(0)})">${cheeseShreds(t.id, seedOf(t), 14, 22)}</g>`; }); s += `<g clip-path="url(#${cid})" opacity="${(1 - m).toFixed(2)}">${g}</g>`; }
+    if (m > 0) {
+      const col2 = MELT_COL[cheeses[0].id], W = 4 + 4.5 * m; let o = '', f = '', b = '';
+      cheeses.forEach(t => { const tr = `translate(${t.x.toFixed(1)} ${t.y.toFixed(1)}) rotate(${(t.r || 0).toFixed(0)})`, ps = cheeseMelt(seedOf(t), 14, 22).map(d => `<path d="${d}" fill="none" stroke-linecap="round"/>`).join('');
+        o += `<g transform="${tr}" stroke="${dk(col2, 0.3)}" stroke-width="${(W + 2.6).toFixed(1)}">${ps}<circle r="${(4 + 4 * m).toFixed(1)}" fill="${dk(col2, 0.3)}"/></g>`;
+        f += `<g transform="${tr}" stroke="${col2}" stroke-width="${W.toFixed(1)}">${ps}<circle r="${(4 + 4 * m).toFixed(1)}" fill="${col2}" stroke="none"/></g>`;
+        if (heat > 0.42) b += `<ellipse cx="${(t.x + 3).toFixed(1)}" cy="${(t.y + 2).toFixed(1)}" rx="5" ry="3.4" fill="#d9902f" opacity=".45"/><ellipse cx="${(t.x - 4).toFixed(1)}" cy="${(t.y - 5).toFixed(1)}" rx="2.2" ry="1.4" fill="#fff" opacity=".4"/>`; });
+      s += `<g clip-path="url(#${cid})" opacity="${Math.min(1, m * 1.2).toFixed(2)}">${o}${f}${b}</g>`;
+    }
+  }
+  allTops.filter(t => !isCh(t)).forEach(t => { s += topSvg(t.id, t.x, t.y, t.r, t.s, t.v, heat); });
   return `<svg viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">${D.out()}${s}</svg>`;
 }
 

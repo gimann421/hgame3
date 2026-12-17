@@ -12,13 +12,13 @@ const EXTRAS = [{ id: 'none', name: 'Plain' }, { id: 'glasses', name: 'Glasses' 
 const DEFAULT_BAKER = { name: 'Baker', skin: 1, hair: 'short', hairColor: 2, hat: 'chef', hatColor: 0, apron: 1, shirt: 6, eyes: 0, extra: 'none' };
 
 // Things that are sprinkled (counted as "a little / some / lots") instead of counted one by one.
-const DUST = new Set(['cheese', 'cheddar', 'cheeseblend', 'sprinkles', 'parmesan', 'chip']);
+const DUST = new Set(['whip', 'cheese', 'cheddar', 'cheeseblend', 'sprinkles', 'parmesan', 'chip']);
 const DUST_RANGES = { 1: [2, 6], 2: [7, 12], 3: [13, 24] };
 const DUST_WORD = { 1: 'a little', 2: 'some', 3: 'lots' };
 
 const TOPPING_NAMES = {
   pepperoni: 'Pepperoni', mushroom: 'Mushroom', olive: 'Olive', basil: 'Basil', pepper: 'Pepper', cheese: 'White Cheese', cheddar: 'Yellow Cheese', cheeseblend: 'Mixed Cheese', mozzslice: 'Mozzarella', tomato: 'Tomato',
-  ham: 'Ham', turkey: 'Turkey', salami: 'Salami', chicken: 'Chicken', bacon: 'Bacon', butter: 'Butter', banana: 'Banana', cheeseslice: 'Cheese Slice', lettuce: 'Lettuce', cucumber: 'Cucumber', salmon: 'Salmon', avocado: 'Avocado', shrimp: 'Shrimp',
+  ham: 'Ham', turkey: 'Turkey', salami: 'Salami', chicken: 'Chicken', bacon: 'Bacon', butter: 'Butter', doughleaf: 'Dough Leaf', doughheart: 'Dough Heart', doughstar: 'Dough Star', whip: 'Whipped Cream', banana: 'Banana', cheeseslice: 'Cheese Slice', lettuce: 'Lettuce', cucumber: 'Cucumber', salmon: 'Salmon', avocado: 'Avocado', shrimp: 'Shrimp',
   egg: 'Egg', meatball: 'Meatball', parmesan: 'Parmesan', strawberry: 'Strawberry', blueberry: 'Blueberry', cherry: 'Cherry',
   chip: 'Choc Chips', sprinkles: 'Sprinkles', star: 'Star Candy', mint: 'Mint'
 };
@@ -63,10 +63,12 @@ const RECIPES = [
   { id: 'sushi', name: 'Sushi', cat: 'Sushi', icon: '🍣', shape: 'roll', unlock: 28, layerName: null, layers: null, layerChance: 0,
     bases: [{ id: 'white', name: 'White Rice', color: '#fbf7ee' }, { id: 'pink', name: 'Pink Rice', color: '#f8d3df' }, { id: 'brown', name: 'Brown Rice', color: '#d7c3a1' }],
     tops: ['salmon', 'cucumber', 'avocado', 'shrimp', 'egg'], cook: null },
-  { id: 'pie', name: 'Pie', cat: 'Bakery', icon: '🥧', shape: 'round', deco: 'crust', unlock: 34, layerName: 'Filling', layers: ['apple', 'berry', 'cherryfill'], layerChance: 1,
+  { id: 'pie', name: 'Pie', cat: 'Bakery', icon: '🥧', shape: 'round', deco: 'crust', lids: ['open', 'burst', 'slits', 'stars', 'hearts', 'polka', 'lattice'], unlock: 34, layerName: 'Filling', layers: ['apple', 'berry', 'cherryfill'], layerChance: 1,
     bases: [{ id: 'crust', name: 'Golden Crust', color: '#e2b36a' }, { id: 'choc', name: 'Cocoa Crust', color: '#8b5a3c' }],
-    tops: ['strawberry', 'blueberry', 'cherry', 'mint'], cook: { label: 'Oven', mode: 'req' } }
+    tops: ['doughleaf', 'doughheart', 'doughstar', 'whip', 'cherry', 'blueberry'], cook: { label: 'Oven', mode: 'req' } }
 ];
+const LID_NAMES = { open: 'Open', slits: 'Slits', burst: 'Burst', stars: 'Stars', hearts: 'Hearts', polka: 'Polka Dots', lattice: 'Lattice' };
+const LID_SAY = { open: 'no top crust', slits: 'a top crust with slits', burst: 'a top crust with a burst of vents', stars: 'a top crust with star holes', hearts: 'a top crust with heart holes', polka: 'a top crust with polka dots', lattice: 'a lattice top' };
 const CUT_NAMES = { round: 'Circle', star: 'Star', heart: 'Heart', flower: 'Flower' };
 const recipeById = id => RECIPES.find(r => r.id === id) || RECIPES[0];
 
