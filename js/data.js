@@ -1,3 +1,5 @@
+// Shown in tiny print on the bakery screen so a parent can see which version is installed. Keep in step with VERSION in sw.js.
+const APP_VERSION = 13;
 // Content lists for Harper's Happy Bakes. Everything here is original. Add more recipes/ingredients here.
 const SKINS = ['#fbe1cc', '#f3c9a6', '#e3a97f', '#c98a57', '#9c643b', '#6f442a'];
 const HAIR_COLORS = ['#2b1d16', '#4a2c1a', '#7a4a26', '#a2442a', '#d9692b', '#c8102e', '#f2c75c', '#e9e2d0', '#f59ac0', '#6cb6f0', '#9b6cd8', '#5fcfa8'];

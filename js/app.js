@@ -316,7 +316,7 @@ function showHub() {
   app.innerHTML = `<div class="screen hub">
     <div class="scene">${drawScene()}<div class="sign">${bakeryName()}</div><div class="starcount">⭐ ${ts}</div>
       ${nextR ? `<div class="next"><span class="nx">${nextR.icon}🔒</span><span class="nbar"><i style="width:${Math.round(100 * (ts - (RECIPES.filter(x => x.unlock <= ts).pop().unlock)) / (nextR.unlock - RECIPES.filter(x => x.unlock <= ts).pop().unlock))}%"></i></span><span class="nstars">⭐ ${nextR.unlock - ts}</span></div>` : '<div class="next">🎉🏆🎉</div>'}
-      <div class="bakerbox">${drawBaker(save.baker)}</div></div>
+      <div class="bakerbox">${drawBaker(save.baker)}</div><div class="ver">v${APP_VERSION}</div></div>
     <div class="scroll orders" id="orders">${save.orders.map((o, i) => orderCard(o, i)).join('')}</div>
     <div class="hubbar"><button class="btn pink" id="free"><span class="bi">🎨</span> Free Bake</button><button class="btn" id="gal"><span class="bi">🖼️</span> Gallery</button><button class="btn" id="edit"><span class="bi">🧑‍🍳</span> My Baker</button><button class="btn round" id="snd" aria-label="Music">${save.music ? '🎵' : '🔇'}</button><button class="btn round" id="vox" aria-label="Voice">${save.voice ? '🔊' : '🔈'}</button></div></div>`;
   $('#orders').addEventListener('click', e => { const c = e.target.closest('[data-o]'); if (c) { Sound.pop(); go('cook', { order: save.orders[+c.dataset.o] }); } });
