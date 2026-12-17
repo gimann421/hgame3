@@ -30,7 +30,11 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   let reloading = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!hadController || reloading) return;
-    reloading = true; location.reload();
+    reloading = true;
+    // Reload as soon as it is safe: never in the middle of a dish she is making.
+    const busy = () => { try { return screen === 'cook' && !!cook && !!(cook.st.base || cook.st.layer || cook.st.tops.length); } catch (e) { return false; } };
+    if (!busy()) { location.reload(); return; }
+    const t = setInterval(() => { if (!busy()) { clearInterval(t); location.reload(); } }, 1500);
   });
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
     const check = () => reg.update().catch(() => {});
