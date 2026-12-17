@@ -36,9 +36,6 @@ const SAUCE = ['tomato', 'cream', 'pesto'];
 
 // shape: round | ring | square | bowl | roll.  cook.mode: req (always needed) | opt (sometimes)
 const RECIPES = [
-  { id: 'cookie', name: 'Cookie', cat: 'Bakery', icon: '🍪', shape: 'round', unlock: 0, layerName: 'Frosting', layers: FROST, layerChance: 0.8,
-    bases: [{ id: 'vanilla', name: 'Vanilla', color: '#f0d6a0' }, { id: 'choc', name: 'Chocolate', color: '#8b5a3c' }],
-    tops: ['chip', 'sprinkles', 'star', 'strawberry', 'blueberry'], cook: { label: 'Oven', mode: 'req' } },
   { id: 'cupcake', name: 'Cake', cat: 'Bakery', icon: '🍰', shape: 'round', deco: 'liner', unlock: 0, layerName: 'Frosting', layers: FROST, layerChance: 1,
     bases: [{ id: 'vanilla', name: 'Vanilla', color: '#f6dd9b' }, { id: 'choc', name: 'Chocolate', color: '#8b5a3c' }, { id: 'berry', name: 'Strawberry', color: '#f3a6b5' }],
     tops: ['sprinkles', 'cherry', 'strawberry', 'blueberry', 'star'], cook: { label: 'Oven', mode: 'req' } },
