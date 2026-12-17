@@ -5,7 +5,7 @@ A bakery game for iPad (works in any browser). It's for family use only.
 - **Make your baker.** On the first visit you build a baker: skin, hair style and color, hat, apron, shirt, eyes and extras (glasses, freckles, mustache), plus a name. There's a 🎲 surprise button, and you can change your baker any time.
 - **Run your bakery.** Customers (original little bears, cats and bunnies) come with orders. Each order shows what they want: the base, the frosting or sauce, the toppings and how many, and whether it needs baking.
 - **Make it your way.** There are no fixed steps. Do things in any order, make mistakes, bake too long, add the wrong toppings. Nothing is ever "game over": you just get **1, 2 or 3 stars** for how close you got, and a friendly list of what was right and what was off.
-- **Unlock more.** Stars unlock new recipes: cookies and cupcakes first, then pizza, donuts, sandwiches, cake, pasta, sushi and pie.
+- **Unlock more.** Stars unlock new recipes: cookies and cakes first, then pizza, donuts, sandwiches, ice cream sundae, pasta, waffles, sushi and pie.
 - **Free Bake.** Make anything you like with no order, then tap 📸 or Done to save it.
 - **Gallery.** Every served order and every free bake is saved to the in-game gallery (it stays on the iPad, not in Photos).
 
