@@ -159,7 +159,24 @@ function topSvg(id, x, y, rot, s, v) {
 function topIcon(id) { return `<svg viewBox="-17 -17 34 34" xmlns="http://www.w3.org/2000/svg"><g stroke="rgba(70,30,10,.45)" stroke-width="1.4" stroke-linejoin="round">${TOP_SVG[id] ? TOP_SVG[id](0) : ''}</g></svg>`; }
 
 // ---------- the dish (300 x 300) ----------
-function inBounds(shape, x, y) {
+// Cookie-cutter outlines (centered on 150,150)
+function cutPath(id) {
+  const P = [];
+  if (id === 'star') { for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 44 : 100; P.push([150 + Math.cos(a) * r, 152 + Math.sin(a) * r]); } return 'M' + P.map(q => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('L') + 'Z'; }
+  if (id === 'heart') return 'M150 238 C52 168 48 74 106 70 C132 69 147 86 150 100 C153 86 168 69 194 70 C252 74 248 168 150 238 Z';
+  if (id === 'flower') { for (let i = 0; i < 72; i++) { const a = i / 72 * Math.PI * 2, r = 74 + 20 * Math.cos(a * 6); P.push([150 + Math.cos(a) * r, 150 + Math.sin(a) * r]); } return 'M' + P.map(q => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('L') + 'Z'; }
+  return 'M58 150 a92 92 0 1 0 184 0 a92 92 0 1 0 -184 0 Z';
+}
+const _cutCache = {};
+function inCut(id, x, y) {
+  try { const c = _cutCache[id] || (_cutCache[id] = new Path2D(cutPath(id))); const ctx = (inCut.ctx = inCut.ctx || document.createElement('canvas').getContext('2d')); return ctx.isPointInPath(c, x, y); } catch (e) { return Math.hypot(x - 150, y - 150) <= 70; }
+}
+function cutIcon(id, c) {
+  const D = defs(), g = D.rad(lt(c, 0.32), c, 0.4, 0.3, 0.85);
+  return `<svg viewBox="40 40 220 220" xmlns="http://www.w3.org/2000/svg">${D.out()}<path d="${cutPath(id)}" fill="${g}" stroke="${dk(c, 0.4)}" stroke-width="12" stroke-linejoin="round"/></svg>`;
+}
+function inBounds(shape, x, y, cut) {
+  if (cut) return inCut(cut, x, y);
   const dx = x - 150, dy = y - 150;
   if (shape === 'square') return Math.abs(dx) <= 84 && Math.abs(dy) <= 84;
   if (shape === 'roll') return Math.abs(dx) <= 92 && Math.abs(dy) <= 58;
@@ -186,7 +203,20 @@ function drawDish(recipe, st) {
   const L = st.layer && LAYERS[st.layer.id] ? { c: LAYERS[st.layer.id].color, cov: clamp(st.layer.cov, 0, 1) } : null;
   const lg = L ? D.rad(lt(L.c, 0.4), L.c, 0.38, 0.3, 0.85) : null, lo = L ? dk(L.c, 0.3) : '';
   const sh = recipe.shape;
-  if (sh === 'round') {
+  if (sh === 'round' && recipe.deco === 'cookie') {
+    const cut = st.cut || 'round', pth = cutPath(cut);
+    if (!base) s += `<path d="${cutPath('round')}" fill="none" stroke="#e0cfb2" stroke-width="3" stroke-dasharray="8 8"/>`;
+    else {
+      if (st.cut && st.cut !== 'round') s += `<circle cx="150" cy="150" r="108" fill="${col}" opacity=".28" stroke="${edge}" stroke-width="2.5" stroke-dasharray="7 7"/>`;
+      s += `<path d="${pth}" fill="${bg}" stroke="${edge}" stroke-width="5" stroke-linejoin="round"/><path d="${pth}" fill="none" stroke="${lt(col, 0.35)}" stroke-width="3" stroke-linejoin="round" stroke-dasharray="2 9" stroke-linecap="round" transform="translate(150 150) scale(.9) translate(-150 -150)" opacity=".8"/>`;
+      s += `<path d="M96 104 Q108 84 134 80" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".35"/>`;
+    }
+    if (L && L.cov > 0) {
+      const r = Math.max(4, 66 * L.cov);
+      if (cut !== 'round') s += `<path d="${pth}" fill="${lg}" stroke="${lo}" stroke-width="${(2.6 / (0.78 * L.cov)).toFixed(1)}" stroke-linejoin="round" transform="translate(150 150) scale(${(0.78 * Math.max(0.05, L.cov)).toFixed(3)}) translate(-150 -150)"/>` + gloss(150 - r * 0.3, 150 - r * 0.45, r * 0.22, r * 0.1, 0.45);
+      else s += `<path d="${wobble(r, 9, 3, 4)}" fill="${lg}" stroke="${lo}" stroke-width="2.6" stroke-linejoin="round"/>` + gloss(150 - r * 0.38, 150 - r * 0.4, r * 0.3, r * 0.13, 0.45);
+    }
+  } else if (sh === 'round') {
     if (!base) s += `<circle cx="150" cy="150" r="96" fill="none" stroke="#e0cfb2" stroke-width="3" stroke-dasharray="8 8"/>`;
     else {
       const R = recipe.deco === 'liner' ? 92 : recipe.deco === 'sundae' ? 86 : 96;
@@ -199,7 +229,8 @@ function drawDish(recipe, st) {
         for (let a = 0; a < 360; a += 15) { const r = a * Math.PI / 180; s += `<path d="M${150 + Math.cos(r) * 94} ${150 + Math.sin(r) * 94} L${150 + Math.cos(r) * 108} ${150 + Math.sin(r) * 108}" stroke="#d65a86" stroke-width="2" opacity=".35"/>`; }
       }
       if (recipe.deco === 'liner2') s += `<circle cx="150" cy="150" r="106" fill="${D.rad(lt(col, 0.3), col, 0.4, 0.3, 0.9)}" stroke="${edge}" stroke-width="3"/>`;
-      if (recipe.deco !== 'sundae') s += `<circle cx="150" cy="150" r="${R}" fill="${bg}" stroke="${edge}" stroke-width="${recipe.deco === 'crust' ? 12 : 4}"/>`;
+      if (false) s += `<path d="${wobble(R, 32, 0, 2.4)}" fill="${bg}" stroke="${edge}" stroke-width="12" stroke-linejoin="round"/>`;
+      else if (recipe.deco !== 'sundae') s += `<circle cx="150" cy="150" r="${R}" fill="${bg}" stroke="${edge}" stroke-width="${recipe.deco === 'crust' ? 12 : 4}"/>`;
       if (recipe.deco === 'crust') s += `<circle cx="150" cy="150" r="${R - 7}" fill="none" stroke="${lt(col, 0.45)}" stroke-width="2.5" opacity=".6"/>`;
       s += crumbs(R, 11, col, 34, R - 10) + `<path d="M${150 - R * 0.75} ${150 - R * 0.32} A${R * 0.82} ${R * 0.82} 0 0 1 ${150 - R * 0.28} ${150 - R * 0.76}" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".35"/>`;
     }

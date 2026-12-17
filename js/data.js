@@ -36,7 +36,7 @@ const SAUCE = ['tomato', 'cream', 'pesto'];
 
 // shape: round | ring | square | bowl | roll.  cook.mode: req (always needed) | opt (sometimes)
 const RECIPES = [
-  { id: 'cookie', name: 'Cookie', cat: 'Bakery', icon: '🍪', shape: 'round', unlock: 0, layerName: 'Frosting', layers: FROST, layerChance: 0.8,
+  { id: 'cookie', name: 'Cookie', cat: 'Bakery', icon: '🍪', shape: 'round', deco: 'cookie', cuts: ['round', 'star', 'heart', 'flower'], unlock: 0, layerName: 'Frosting', layers: FROST, layerChance: 0.8,
     bases: [{ id: 'vanilla', name: 'Vanilla', color: '#f0d6a0' }, { id: 'choc', name: 'Chocolate', color: '#8b5a3c' }],
     tops: ['chip', 'sprinkles', 'star', 'strawberry', 'blueberry'], cook: { label: 'Oven', mode: 'req' } },
   { id: 'cupcake', name: 'Cake', cat: 'Bakery', icon: '🍰', shape: 'round', deco: 'liner', unlock: 0, layerName: 'Frosting', layers: FROST, layerChance: 1,
@@ -67,6 +67,7 @@ const RECIPES = [
     bases: [{ id: 'crust', name: 'Golden Crust', color: '#e2b36a' }, { id: 'choc', name: 'Cocoa Crust', color: '#8b5a3c' }],
     tops: ['strawberry', 'blueberry', 'cherry', 'mint'], cook: { label: 'Oven', mode: 'req' } }
 ];
+const CUT_NAMES = { round: 'Circle', star: 'Star', heart: 'Heart', flower: 'Flower' };
 const recipeById = id => RECIPES.find(r => r.id === id) || RECIPES[0];
 
 const CUSTOMER_KINDS = ['bear', 'cat', 'bunny'];
